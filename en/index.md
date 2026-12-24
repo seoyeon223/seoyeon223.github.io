@@ -11,6 +11,10 @@ tools:
     url: /en/projects/krpii/
     summary: A proxy that masks Korean personal data before a prompt reaches an LLM API and restores it in the response. I fixed 8 issues found while reviewing it.
     tags: [Rust → WASM, Cloudflare Workers, Prompt Injection, Fuzzing]
+  - name: LatticeBench
+    url: /en/projects/latticebench/
+    summary: Research measuring what the lattice-based hash SWIFFT costs inside a zero-knowledge proof (STARK), compared with Keccak and Poseidon2.
+    tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
 I am studying penetration testing and security consulting for AI/LLM applications.

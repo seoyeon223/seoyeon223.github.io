@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="342" viewBox="0 0 800 342" role="img" aria-label="Time to process 1 KB (shorter is faster)">
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;fill:#3b2a4a}.t{font-size:17px;font-weight:600}.v{font-weight:600}</style>
+<rect width="800" height="342" rx="24" fill="#f7f2fe"/><text x="24" y="36" class="t">Time to process 1 KB (shorter is faster)</text>
+<path d="M250 58V328" stroke="#cdbbf4"/>
+<text x="238" y="84" text-anchor="end">SWIFFT-Naive</text><path d="M250 68h386.0q4 0 4 4v14q0 4 -4 4h-386.0z" fill="#a3336a"/><text x="650.0" y="84" class="v">62.97 µs</text>
+<text x="238" y="128" text-anchor="end">Poseidon2</text><path d="M250 112h168.5q4 0 4 4v14q0 4 -4 4h-168.5z" fill="#a3336a"/><text x="432.5" y="128" class="v">27.86 µs</text>
+<text x="238" y="172" text-anchor="end">SWIFFT-Scalar</text><path d="M250 156h97.0q4 0 4 4v14q0 4 -4 4h-97.0z" fill="#a3336a"/><text x="361.0" y="172" class="v">16.30 µs</text>
+<text x="238" y="216" text-anchor="end">SWIFFT-AVX2</text><path d="M250 200h42.4q4 0 4 4v14q0 4 -4 4h-42.4z" fill="#a3336a"/><text x="306.4" y="216" class="v">7.49 µs</text>
+<text x="238" y="260" text-anchor="end">Keccak-256</text><path d="M250 244h13.8q4 0 4 4v14q0 4 -4 4h-13.8z" fill="#a3336a"/><text x="277.8" y="260" class="v">2.88 µs</text>
+<text x="238" y="304" text-anchor="end">SHA-256</text><path d="M250 288h1.9q1.8580276322058122 0 1.8580276322058122 1.8580276322058122v18.283944735588374q0 1.8580276322058122 -1.8580276322058122 1.8580276322058122h-1.9z" fill="#a3336a"/><text x="263.7" y="304" class="v">0.60 µs</text>
+</svg>

@@ -19,6 +19,7 @@
     <nav aria-label="{% if en %}Main menu{% else %}주요 메뉴{% endif %}">
       <a href="{{ home | relative_url }}#write-ups">Write-ups</a>
       <a href="{{ home | append: 'projects/krpii/' | relative_url }}">KrPII Gateway</a>
+      <a href="{{ home | append: 'projects/latticebench/' | relative_url }}">LatticeBench</a>
       {%- if page.alt_url %}
       <a href="{{ page.alt_url | relative_url }}" {% if en %}lang="ko" hreflang="ko">한국어{% else %}lang="en" hreflang="en">English{% endif %}</a>
       {%- endif %}

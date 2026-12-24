@@ -11,6 +11,10 @@ tools:
     url: /projects/krpii/
     summary: LLM API 앞단에서 한국 개인정보를 마스킹하고 응답에서 복원하는 프록시입니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
     tags: [Rust → WASM, Cloudflare Workers, Prompt Injection, Fuzzing]
+  - name: LatticeBench
+    url: /projects/latticebench/
+    summary: 격자 기반 해시 SWIFFT를 영지식 증명(STARK) 안에서 계산하는 비용을 Keccak, Poseidon2와 비교한 연구입니다.
+    tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
 AI·LLM 애플리케이션 모의해킹과 보안 컨설팅을 공부하고 있습니다.
