@@ -264,9 +264,4 @@ Thanks to the maintainer, Jay, for the quick fix and for the reporter credit.
 
 ## Use of AI
 
-I used AI (Claude) in this work.
-
-- **What the AI did**: found the candidate in the code and analyzed the cause, wrote the reproduction steps and the DNS server script, drafted the report, ran the regression tests on both versions, and drafted this write-up
-- **What I did**: set up an isolated environment on my PC, ran the reproduction commands and checked the results myself, and submitted the report
-
-I did not report it on the AI's code analysis alone. I reported it after running it and confirming that the internal page's title came back.
+AI was used for parts of the process.
