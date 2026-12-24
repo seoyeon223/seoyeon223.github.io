@@ -100,12 +100,12 @@ While generating the trace, the program counts rows by gate and purpose. Columns
 
 | Target | Contents | Result |
 |---|---|---|
-| Unit tests | 12, including NTT vs. definition (1,000 random cases), hash vs. definition (200), AVX2 vs. scalar (100) | All pass |
+| Unit tests | 15, including NTT vs. definition (1,000 random cases), hash vs. definition (200), AVX2 vs. scalar (100) | All pass |
 | Single-gate circuits | Honest trace accepted, forged trace rejected | Correct for all 3 |
 | Unified circuit | 5 selector and value forgeries | All rejected |
 | Full trace | Output for a 256-byte test input compared with Naive | Match |
 
-These tests check that each row is correct. They did not check the connections between rows, which the review found to be a problem; see [below](#problems-found-in-review).
+The circuit tests check that each row is correct. They did not check the connections between rows, which the review found to be a problem. The unit tests now include one that reproduces it; see [below](#problems-found-in-review).
 
 ## Results
 
@@ -181,6 +181,14 @@ While writing this report I checked the repository's documentation by running th
 | 4 | The claim that every measurement uses 1 KB is wrong | Memory runs used 1 KB for SWIFFT, 682 permutations for Keccak (about 85 KB) and 16,384 for Poseidon2 (about 512 KB). The SHA-256 cell count is also a fixed 16,384 rows | The earlier memory table cannot be used to compare circuits |
 | 5 | Errors in the cost breakdown | BFLY has 35 bit-decomposition columns, not 34. The 13 columns assumed in the savings estimate cannot hold UNPACK | Bit decomposition 37.6% → 38.5%; estimated saving 3.7× → 3.0× |
 
+Problem 1 can be reproduced with a test. Changing only the output value breaks that row's arithmetic and is rejected. Replacing the whole row with a correct multiplication such as `1 × 42 = 42` is accepted, so any chosen value can be placed in the output.
+
+```bash
+cargo test --release --lib known_gap
+```
+
+This test passing means the gap still exists. It is written to fail once the connections are constrained.
+
 For problem 2, the likely reason is that Plonky3's Poseidon2 circuit declares a constraint degree of 7 and so needs a larger blowup. I have not traced the exact point of failure.
 
 The numbers on this page take these problems into account. Problems 2–5 have been fixed in the repository's code and README. Problem 1 (connections between rows) remains, because it requires redesigning the circuit.
@@ -219,6 +227,7 @@ The numbers on this page take these problems into account. Problems 2–5 have b
 git clone https://github.com/seoyeon223/LatticeBench
 cd LatticeBench
 cargo test --release --lib                     # unit tests
+cargo test --release --lib known_gap           # reproduce the forged output
 cargo bench --bench hash_bench                 # native speed
 cargo run --release --bin air_swifft_unified   # unified circuit and forgery tests
 cargo run --release --bin trace_swifft         # cells, cost breakdown, memory
