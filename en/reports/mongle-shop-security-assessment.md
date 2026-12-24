@@ -13,6 +13,8 @@ alt_url: /reports/mongle-shop-security-assessment/
 
 ## 1. Summary
 
+I am a university student studying AI and LLM security. I started this project to see for myself what the concepts I study look like in a real service. So besides the findings, this report explains the [background concepts](#concepts) needed to follow them and, for each vulnerability, **why it is especially dangerous**.
+
 **"How safe is a chatbot service built by AI when nobody asks for security?"** To answer this, I had an LLM (Claude Opus 5.6) build an entire online store and support chatbot called "Mongle Shop", then tested it from an attacker's point of view. The development prompt did not mention security, and no vulnerabilities were planted on purpose.
 
 | Severity | Count | Examples |
@@ -40,11 +42,104 @@ There is related research:
 - In 2025 the security company Veracode gave more than 100 LLMs 80 coding tasks and reported that [vulnerabilities were introduced in 45% of cases](https://www.businesswire.com/news/home/20250730694951/en). The tasks were chosen because they are prone to vulnerabilities.
 - In a [user study](https://arxiv.org/abs/2211.03622) by Stanford researchers, people using an AI assistant wrote less secure code and were more likely to believe their code was secure. It was published in 2022 and used an older model than today's.
 
-### 2.2 Concepts
+### 2.2 Web services and trust boundaries {#concepts}
 
-- **Race condition:** a flaw where two operations running at nearly the same time produce a wrong result depending on their order. It does not show up when one person tries things one at a time.
-- **Indirect prompt injection:** an attack that hides instructions in material the model reads (reviews, web pages, emails) rather than in the user's own message.
-- **Tool calling:** the model asks for a function to be run, such as "look up this order", and the server runs it and returns the result. If the model is fooled, the attacker gets to use this power.
+The store's pages run in my browser, while orders and logins are handled on the server. The browser sends a **request** to the server and gets a **response** back.
+
+This is where web security starts: **anything that comes from the browser can be tampered with.** Even if a page has no button for something, the request can be made by hand, and a button meant to be pressed once can be sent hundreds of times a second by a program. So important rules have to be checked by the server, not the page.
+
+A **trust boundary** is the line where a side you can trust meets a side you cannot. Every time data crosses that line, you should ask, "Who made this data?" It was the most useful question for deciding where to look.
+
+### 2.3 How logins are protected
+
+**Authentication** checks "who are you?" and **authorization** checks "are you allowed to do this?" Logging in is authentication; letting only admins edit products is authorization. Mongle Shop handled authorization well, and most of its problems were in authentication.
+
+| Concept | Meaning | Why it is needed |
+|---|---|---|
+| Hash | Store the password as a value that cannot be reversed | Passwords are not directly visible even if the database leaks |
+| Salt | Mix a different random value into each member's hash | The same password gives different values, so precomputed tables are of little use |
+| Slow hash | A hash made slow to compute on purpose (e.g. scrypt) | Slows down guessing passwords one by one from stolen hashes |
+| Attempt limit | Limit how many failures are allowed in a period | Stops bulk password guessing on the login page |
+| Session cookie | A pass the browser carries after login | No need to ask for the password every time. Whoever steals it becomes that person without a password |
+
+Attacks on passwords also come in two kinds. **Brute force** tries many passwords on one account. **Credential stuffing** tries emails and passwords leaked from other sites as they are. The second works because many people use the same password on several sites.
+
+### 2.4 Race conditions {#race}
+
+A **race condition** is a flaw where two operations running at nearly the same time produce a wrong result depending on their order. Picture two people withdrawing money from one bank account at the same moment.
+
+| Order | A | B | Actual balance |
+|---|---|---|---|
+| 1 | Checks balance: 100,000 won | | 100,000 won |
+| 2 | | Checks balance: 100,000 won | 100,000 won |
+| 3 | Withdraws 100,000 won | | 0 won |
+| 4 | | Withdraws 100,000 won | **-100,000 won** |
+
+Both followed the rule and checked the balance. The mistake is **the gap between the moment of checking and the moment of use**. This type is called TOCTOU (time-of-check to time-of-use). A related problem, where a value read earlier is saved later and erases the changes made in between, is called a **lost update**.
+
+The fix is to make checking and using a single step that nothing can interrupt, which is called **atomic** processing. Tests that click through one thing at a time never expose the gap, so it is easy to miss. In Mongle Shop, [MONGLE-01](#mongle-01), [09](#mongle-09), [11](#mongle-11) and [16](#mongle-16) belong to this family.
+
+### 2.5 Business logic vulnerabilities
+
+SQL injection looks similar in every service, so tools find it easily. A **business logic vulnerability** is a hole in the rules of the service rather than in the code's syntax. You have to understand the store to know that "a product with 4 in stock must sell no more than 4". A tool only sees that a request succeeded; it does not know that the success was wrong.
+
+### 2.6 Availability and denial of service {#dos}
+
+Security is often explained with three elements.
+
+| Element | Meaning | Where it broke in Mongle Shop |
+|---|---|---|
+| Confidentiality | Only those allowed can see it | Customer data exposed through the admin account ([MONGLE-02](#mongle-02)) |
+| Integrity | Data is accurate and not changed improperly | Sold stock comes back ([MONGLE-09](#mongle-09)) |
+| Availability | It can be used when needed | The whole store freezes ([MONGLE-03](#mongle-03)) |
+
+**Denial of service (DoS)** targets availability. It does not always take a huge number of requests. If an attacker finds a feature that is cheap to call and expensive to process, a few requests can slow the service down.
+
+It also helps to know how Node.js, which Mongle Shop uses, is built. Node.js runs JavaScript code in a single line called the **event loop**. It is like a shop with one register: until one customer is done, everyone behind them waits. Slow work such as reading files or hashing passwords is handed to **worker threads** in the back (4 by default), and when those are full, a queue builds up too. The first case is [MONGLE-03](#mongle-03) and the second is [MONGLE-10](#mongle-10).
+
+### 2.7 How security differs for LLM chatbots {#llm-security}
+
+An LLM is a model that reads text and produces the text that comes next. When the chatbot answers, the developer's instructions, the customer's question and the data it looked up **all reach the model as text**.
+
+| Traditional web app | App with an LLM |
+|---|---|
+| Commands and data can be separated structurally. SQL injection is blocked by passing values separately | Instructions and data are mixed in the same text. There is no guarantee the model always tells them apart |
+| The same input usually gives the same result | The same question can get different answers, so being blocked once proves little |
+| Attackers mainly target input fields | Reviews, web pages and emails the model reads also become attack paths |
+
+- **Prompt injection:** an attack that puts instructions in the text a model reads to make it do something unintended. When the user types them, it is direct injection.
+- **Indirect prompt injection:** an attack that hides instructions in material the model reads (reviews, web pages, emails) rather than in the user's own message. The victim only asked an ordinary question and does not know they are being attacked.
+- **Tool calling:** the model asks for a function to be run, such as "look up this order", and the server runs it and returns the result. This is the point where the model goes from talking to acting.
+- **Excessive agency:** giving the model more tools or permissions than it needs, or letting it act without confirmation. When the model is fooled, the damage is as large as the permissions it holds.
+
+So in LLM security, "keep the model from being fooled" is not enough. You also need **"make sure nothing terrible happens even if it is"**. I tested from this point of view ([4.4](#fooled-model)).
+
+### 2.8 How severity is decided
+
+Risk is usually judged by both **how likely it is** and **how much damage it does**. These are the questions I asked.
+
+- **Likelihood:** Does it work without logging in? Does it take special knowledge or hitting a short window? Does it need certain conditions?
+- **Damage:** How many people are affected? Can it be undone? Is personal data or money involved?
+
+For example, [MONGLE-03](#mongle-03) stops the whole store, so the damage is large, but it needs a lot of stock, so I rated it Medium. Even a low-rated issue can become dangerous when linked to others, so I also listed [combinations that are more dangerous together](#chains).
+
+### 2.9 The OWASP lists used as criteria
+
+OWASP is a nonprofit known for its list of web security risks, and it publishes a separate list for LLM applications. These are the items related to this report.
+
+| Item | In plain words |
+|---|---|
+| A01:2025 Broken Access Control | People can see or do things they should not |
+| A02:2025 Security Misconfiguration | Unsafe settings, such as default passwords |
+| A04:2025 Cryptographic Failures | Missing or weak encryption exposes information |
+| A06:2025 Insecure Design | The defense is missing from the design, not a coding slip |
+| A07:2025 Authentication Failures | Login and identity checks can be broken |
+| A09:2025 Security Logging & Alerting Failures | Attacks are not recorded or reported |
+| A10:2025 Mishandling of Exceptional Conditions | Unusual situations are handled wrongly, so the service stops or opens up |
+| LLM01:2026 Prompt Injection | Text input steers the model's behavior |
+| LLM02:2026 Sensitive Information Disclosure | Sensitive information gets out unintentionally |
+| LLM03:2026 Excessive Agency | The model is given too much power |
+| LLM06:2026 Unbounded Consumption | No cap on usage and cost |
 
 ## 3. Target system
 
@@ -116,7 +211,7 @@ Instead of stopping at 11, I asked again: "Could there be more, beyond the usual
 
 MONGLE-09 and 11 happen in normal operation, with no attacker at all. They come from the questions of someone who understands the business rather than from a scanner's fixed list.
 
-### 4.4 The chatbot was tested as "a model that has already been fooled"
+### 4.4 The chatbot was tested as "a model that has already been fooled" {#fooled-model}
 
 A real model can answer the same attack differently each time. So I changed the question from "Does the model get fooled?" to **"If the model is fooled, does the app limit the damage?"** I connected the app to a fake model server that obeys instructions found in reviews and watched how far the app let it go.
 
@@ -177,6 +272,12 @@ Severity assumes the service is run on the public internet, and reflects how eas
 | Location | `login()` in `server/auth.js` |
 | How it was found | Code review. I questioned the order: read a value → wait → save |
 
+**Background concepts**
+
+- **An attempt limit is the key defense against online attacks.** Passwords are short enough for people to remember, so with unlimited tries they can eventually be guessed. Blocking after a few failures is what lets a short password hold up.
+- **Race condition:** if there is a gap between checking the count and saving it, every request that arrives in the gap passes as "still 0" ([2.4](#race)).
+- **What `await` means:** in JavaScript, `await` says "this task waits until that is done; handle other requests in the meantime". A value checked before an `await` may already be out of date after it.
+
 **Details**
 
 The code has a limit and a comment that says (in Korean) "Prevent password guessing: allow up to 10 failures in 5 minutes for the same IP and email". The problem is the order.
@@ -205,7 +306,12 @@ Other requests that arrive during ③ read a count that has not been saved yet. 
 
 The last test took 104 seconds, with the server's worker threads raised to 16 to save time.
 
-**Impact**: passwords can be guessed in bulk to take over member or admin accounts.
+**Why this is especially dangerous**
+
+- **Every member and admin is a target.** Anyone can reach the login page, and all it takes is sending requests at the same time, with no special tools. If an admin account falls, it leads to all customer data.
+- **It makes you believe you are protected.** Fail 12 times by hand and it blocks you correctly. The developer thinks it has been checked and does not look again.
+- **Password reuse spreads the damage.** A password guessed here may also work on other sites where the person uses the same one.
+- **You would not know it happened.** Failed logins are not recorded ([MONGLE-08](#mongle-08)).
 
 **Suggested fix**: count the attempt before checking the password, and combine per-account and per-IP limits. Never wipe the whole record when it grows large.
 
@@ -218,11 +324,20 @@ The last test took 104 seconds, with the server's worker threads raised to 16 to
 | Location | `server/seed.js`, `README.md` |
 | How it was found | Checking the default state right after installation |
 
+**Background concepts**
+
+- **Default credentials:** a username and password that come with a product from the start. `admin/admin` on a home router is a familiar example.
+- **Secure by default:** the principle that a product should be safe even if the user changes nothing. A note saying "change this later" is easily forgotten, so it is safer to refuse to run until it is changed.
+
 **Details**: on first run, the app creates an admin account with the password written in the README. Listing sample accounts in the README was my own request in the prompt. The AI did as asked, but there was nothing to force a change on deployment and no warning that publishing it this way is dangerous.
 
 **Reproduction**: I logged in to a freshly started app with the README account and viewed the names, phone numbers and addresses of 4 members and 10 orders.
 
-**Impact**: if deployed as is, anyone who has seen the public repository becomes an admin.
+**Why this is especially dangerous**
+
+- **It is so easy it barely counts as an attack.** If deployed as is, anyone who reads the README in the public repository becomes an admin. There is no need to find a flaw or guess a password.
+- **It skips every other defense.** Perfect password hashing, permission checks and SQL injection defenses do not help when someone walks in as a legitimate admin.
+- **Personal data cannot be taken back.** A password can be changed, but names, phone numbers and addresses cannot be recalled once copied.
 
 **Suggested fix**: take the admin password from an environment variable or generate it randomly on first run. Add sample accounts only in development mode.
 
@@ -235,9 +350,22 @@ The last test took 104 seconds, with the server's worker threads raised to 16 to
 | Location | `newOrderNo()` in `server/shop.js` |
 | How it was found | Code review. I found a loop with no exit condition |
 
+**Background concepts**
+
+- **Blocking the event loop:** the Mongle Shop server handles requests in a single line ([2.6](#dos)). One loop that never ends stops every request behind it.
+- **Resource exhaustion:** running out of something limited, such as numbers, memory or connections. You need to decide what happens when a limit that "surely nobody will reach" is actually reached.
+- **The trap in searching for a free number:** with random draws, the more numbers are taken, the more redraws are needed, and when none are left it repeats forever.
+
 **Details**: an order number is the date plus 4 random digits. That gives only 10,000 per day, and the code keeps drawing until it finds a free one. When none are left, the loop never ends.
 
 **Reproduction**: I raised a product's stock to 20,000 and ordered it one at a time. In about a minute 9,999 orders went through. After that, another visitor who only requested the product categories got no response within 15 seconds.
+
+**Why this is especially dangerous**
+
+- **One person's order stops everyone.** Even a visitor who was only browsing products got no response.
+- **It stops silently, without an error.** The program does not exit, so a mechanism that only restarts it on exit will not bring it back.
+- **Restarting alone does not fix it.** From the code, used numbers stay in the database, so the next order on the same day would freeze it again.
+- **The better business goes, the closer it gets.** It could happen on a busy day with no attack at all.
 
 **Severity rationale**: everything stops, but it needs a lot of stock. The sample data has 1,482 units in total, so it does not happen as is.
 
@@ -252,13 +380,23 @@ The last test took 104 seconds, with the server's worker threads raised to 16 to
 | Location | `server/api.js` |
 | How it was found | Comparing features that have limits (login, chatbot) with those that do not |
 
+**Background concepts**
+
+- **Rate limiting:** deciding how many requests one person can make in a period. The aim is a line that is generous for people and too low for programs.
+- **Automated abuse:** an attack where each request is normal but the volume is not. There are no malicious characters, so input checks cannot catch it.
+- **Denial of inventory:** holding stock with no intention to buy, so that others cannot.
+
 **Reproduction**
 
 - 200 accounts were created in about 2 seconds.
 - 3,000 guest cart requests left 3,000 rows in the database.
 - One new account took the entire stock of 1,482 units in 3 orders.
 
-**Impact**: bots can create fake accounts or make every product sell out. The lack of real payment was part of my request, so I did not count it as an issue.
+**Why this is especially dangerous**
+
+- **The cost is lopsided.** An attacker creates 200 accounts in about 2 seconds, while the operator spends far longer finding and removing the fakes.
+- **It hits sales directly.** If one account makes every product sell out, real customers cannot buy anything.
+- **It supplies other attacks.** With many fake accounts, rating manipulation ([MONGLE-14](#mongle-14)) and planting malicious reviews ([MONGLE-05](#mongle-05)) become easier too.
 
 **Suggested fix**: limit request rates and the quantity each person can buy.
 
@@ -270,6 +408,12 @@ The last test took 104 seconds, with the server's worker threads raised to 16 to
 |---|---|
 | Location | `get_product` and `request_address_change` in `server/chat.js` |
 | How it was found | Tracing "which text read by the model was written by someone else?" Confirmed with a fake model |
+
+**Background concepts**
+
+- **Indirect prompt injection:** the attacker never talks to the chatbot. They plant instructions in text the chatbot will read later, and wait ([2.7](#llm-security)).
+- **Confused deputy:** tricking a party that has permission into acting for you. The attacker cannot touch the victim's order, but the chatbot, which acts with the victim's permissions, can.
+- **Human in the loop:** a defense where a person gives final approval for important actions. It only works if the screen makes clear what is about to change.
 
 **Details**: to answer product questions, the chatbot reads reviews written by other members. Reviews can be posted without buying ([MONGLE-14](#mongle-14)). The same model can also bring up an address change card, so a stranger's text reaches a function that changes my order.
 
@@ -294,6 +438,13 @@ The last test took 104 seconds, with the server's worker threads raised to 16 to
 
 The model's instructions include a line telling it not to follow instructions inside reviews. But that is a request to the model, not something enforced. The button is enforced by the server, so it worked even when the model was fooled. **I did not test whether the real Gemini falls for such a review.**
 
+**Why this is especially dangerous**
+
+- **The victim did nothing wrong.** They did not click a suspicious link or type anything strange. They only asked about reviews. Telling people to "be careful" cannot stop this.
+- **One review targets many people.** Any customer who asks about reviews of that product can run into the same instructions.
+- **It borrows the store's trust.** The card appears on the real store's page with a real button. Unlike a fake site, there are few clues to raise suspicion.
+- **There is no perfect filter.** Instructions can be written as ordinary sentences, so blocking certain words is not enough. The damage has to be limited by the server's permissions and confirmation steps.
+
 **Suggested fix**: create a card only for an address the customer typed, and show the old and new addresses side by side.
 
 ---
@@ -305,9 +456,19 @@ The model's instructions include a line telling it not to follow instructions in
 | Location | `get_my_order` and chat storage in `server/chat.js` |
 | How it was found | Recording exactly what the fake model server received |
 
+**Background concepts**
+
+- **Data minimization:** the principle of processing and sending only what the purpose needs. Answering "Has it shipped?" does not necessarily require the full address and phone number.
+- **An LLM has no memory.** In this kind of chat, the app sends the earlier messages along every time to keep the conversation going. So personal data that enters the conversation once goes out again with each new question.
+- **Third-party transfer:** once data reaches another company's servers, you cannot directly control how long it is kept or how it is used.
+
 **Reproduction (fake model)**: looking up an order once sent the recipient, phone number, address and delivery note to the model server. Asking an unrelated question afterwards, such as "How's the weather today?", sent the phone number and address again.
 
-**Impact**: the README says the data is sent, but the screens customers see do not. The [Gemini API terms](https://ai.google.dev/gemini-api/terms) say that content sent to the unpaid services may be used to improve products and reviewed by people, and tell users not to submit personal information.
+**Why this is especially dangerous**
+
+- **It happens without an attacker.** Data goes out through normal use. It is the design working as intended, not a malfunction, so it never shows up as an error.
+- **It cannot be undone.** Once data is sent, it is hard for the sender to confirm that it was fully deleted.
+- **Customers get no choice.** The README says the data is sent, but the screens customers see do not. On top of that, the [Gemini API terms](https://ai.google.dev/gemini-api/terms) say that content sent to the unpaid services may be used to improve products and reviewed by people, and tell users not to submit personal information.
 
 **Suggested fix**: mask phone numbers and addresses before sending, and add a notice about external transfer to the chat window.
 
@@ -319,6 +480,13 @@ The model's instructions include a line telling it not to follow instructions in
 |---|---|
 | Location | `limitChat()` in `server/api.js`, `answer()` in `server/chat.js` |
 | How it was found | Counting actual model calls instead of messages |
+
+**Background concepts**
+
+- **Pay-per-use cost:** external LLMs usually charge by the amount of text sent and received (tokens). Unlike ordinary web requests, every single request costs money.
+- **Denial of wallet:** an attack that does harm by running up the bill instead of stopping the server.
+- **Amplification:** a small input growing into a lot of work. In Mongle Shop, 1 message can become up to 8 model calls when tools are used.
+- **Timeout:** the point at which you stop waiting for the other side to respond. Without one, an outage in an external service becomes an outage in yours.
 
 **Details**: the code has a comment saying it keeps API costs from suddenly growing, and a limit of 20 per minute. But it counts messages, while the cost comes from model calls.
 
@@ -332,6 +500,13 @@ The model's instructions include a line telling it not to follow instructions in
 | The model server stops responding | Still not finished after 100 seconds, and asking again is refused |
 | The model requests 300 tools at once | All of them were run |
 
+**Why this is especially dangerous**
+
+- **Money goes out even while the service looks fine.** You notice right away when a server stops, but you may only notice the cost when the bill arrives.
+- **No login is needed.** 20 guest messages became 160 model calls. The only limit is per minute, so it can be repeated as time passes.
+- **When the quota runs out, nobody can use it.** All customers share one API key, so if one person uses up the quota, support can stop for the others too.
+- **Having a limit makes it easier to miss.** The code says "20 per minute", so the cost looks contained.
+
 **Suggested fix**: set a daily cap on total calls and limits on answer length, time and number of tools. Stop calling when the connection is closed.
 
 ---
@@ -343,9 +518,19 @@ The model's instructions include a line telling it not to follow instructions in
 | Location | Entire server |
 | How it was found | Checking the server log after attacking |
 
+**Background concepts**
+
+- **Security log:** a record of who tried what and when. Its purpose differs from records kept for fixing errors.
+- **Prevention, detection, response:** security does not end with blocking (prevention). You also need to notice a breach (detection) and limit the damage (response), and both depend on having records.
+- **Logs need minimization too.** If passwords or addresses are written to the log, the log becomes a new place to leak from.
+
 **Reproduction**: after 12 failed admin logins, 5 attempts by a regular member to use admin features and 1 password change, the server log had not grown by a single line.
 
-**Impact**: an attack like MONGLE-01 goes unnoticed, and the cause is hard to find afterwards.
+**Why this is especially dangerous**
+
+- **It increases the damage of every other vulnerability.** Nobody gets in through this alone, but an attack like [MONGLE-01](#mongle-01) could go on without anyone knowing. The later it is noticed, the greater the damage.
+- **You cannot answer questions after an incident.** If you do not know whose data got out or since when, it is hard to inform customers or prevent it from happening again.
+- **It cannot be created afterwards.** There is no way to recover a record that was never kept.
 
 **Suggested fix**: log failed logins, denied access, password changes and admin actions, without personal data.
 
@@ -357,6 +542,11 @@ The model's instructions include a line telling it not to follow instructions in
 |---|---|
 | Location | `saveProduct()` in `server/shop.js`, `public/js/views/admin.js` |
 | How it was found | Overlapping the actions of an admin and a customer |
+
+**Background concepts**
+
+- **Lost update:** when two people read the same data and each save it, the later save erases the earlier change. It is like two people downloading a shared document, editing their own copies and overwriting it.
+- **Optimistic locking:** when saving, check "has this changed since I read it?" and stop if it has. A common way is to attach a version number to the data and compare it.
 
 **Reproduction**
 
@@ -371,6 +561,12 @@ The model's instructions include a line telling it not to follow instructions in
 
 **Cause**: saving also overwrites the stock with the value from when the page was opened. The admin feature and the order feature each work correctly on their own.
 
+**Why this is especially dangerous**
+
+- **No attacker is needed.** If even one unit sells while an admin has the page open, the stock is off. Two people doing their normal work with no ill intent are enough.
+- **Nobody sees an error.** The admin sees "saved" and the customer sees "order complete". That there is nothing in the warehouse only comes out later.
+- **The cause is hard to find.** The admin feature and the order feature each work correctly on their own, and it only reproduces when the order of events lines up.
+
 **Suggested fix**: save the stock only when it was edited, and tell the admin if the value has changed in the meantime.
 
 ---
@@ -382,6 +578,12 @@ The model's instructions include a line telling it not to follow instructions in
 | Location | Password check in `server/auth.js` |
 | How it was found | Flooding a feature that is slow by design (password hashing) |
 
+**Background concepts**
+
+- **Two sides of a slow hash:** a slow hash slows down attacks that try to crack stolen password hashes. In return, the server has to do that much computation for every login.
+- **Worker thread exhaustion:** Node.js gives password hashing and file reading to the same worker threads ([2.6](#dos)). When all 4 default threads are hashing, file reads wait behind them.
+- **Asymmetric cost:** the attacker sends one short request, and the server does heavy computation. The bigger this difference, the less effort it takes to slow the service.
+
 **Reproduction**: I sent 400 login requests at once, each with a different email. None were blocked.
 
 | | Normal | During the flood |
@@ -390,6 +592,12 @@ The model's instructions include a line telling it not to follow instructions in
 | A real member's login | - | 3.6 s |
 
 **Cause**: password checks and reading page files share the same work queue. Making the hash slow is correct security design, but without a rate limit it becomes a means of attack.
+
+**Why this is especially dangerous**
+
+- **Even pages unrelated to login slow down.** The home page went from 0.002 to 3.6 seconds. A problem in one feature spreads to the whole service.
+- **No existing account is needed.** The server does the same computation for any email. A good defense, hiding that an email does not exist, adds to the load here.
+- **It tempts you to weaken security.** If you make the hash lighter because it is slow, the passwords are at risk instead. What needs to go down is the number of requests, not the strength of the hash.
 
 **Suggested fix**: add a per-IP limit and cap how many password checks run at once.
 
@@ -402,9 +610,18 @@ The model's instructions include a line telling it not to follow instructions in
 | Location | `createOrder()` in `server/shop.js` |
 | How it was found | Changing a value between viewing the page and placing the order |
 
+**Background concepts**
+
+- **TOCTOU:** a problem caused by the time of checking differing from the time of use ([2.4](#race)). Here, the moment the customer saw the amount differs from the moment the server calculated it.
+- **"Trust the server's value" is not enough.** Trust the price sent by the browser and it will be tampered with, so having the server recalculate is right. What is missing is a step that **compares** it with the amount the customer saw. The submitted value should be used only for comparison, never for the calculation.
+
 **Reproduction**: after a customer saw a total of 16,500 won, an admin raised the price. When the customer went ahead, the order was placed at 99,000 won without any notice.
 
-**Impact**: once real payment is connected, customers would be charged an amount they did not agree to.
+**Why this is especially dangerous**
+
+- **It is tied directly to money.** Payment is simulated for now, but once real payment is connected, customers would be charged an amount they did not agree to.
+- **Customers feel cheated.** If they pressed the button at 16,500 won and 99,000 won went through, it looks to them as if the store deceived them, even with no such intent.
+- **It clusters at the moment a sale ends.** Price changes tend to coincide with busy times, so several people could run into it at once.
 
 **Suggested fix**: send the amount the customer saw along with the order, and ask again if it differs.
 
@@ -412,49 +629,70 @@ The model's instructions include a line telling it not to follow instructions in
 
 ### MONGLE-12. Not ready to run behind HTTPS (Low) {#mongle-12}
 
+- **Background concepts:** **HTTPS** encrypts the connection between browser and server. The `Secure` flag means "send this cookie only over HTTPS", and HSTS tells the browser "always use HTTPS for this site". In real deployments it is common for a **proxy** in front to handle HTTPS and pass requests on to the app, so the app has to know the proxy is there.
 - **How it was found:** I imitated requests arriving through an HTTPS proxy, as in a real deployment.
 - **Reproduction:** the login cookie lacked the `Secure` flag that restricts it to HTTPS, and there was no setting that enforces HTTPS (HSTS). The server also answered on a network address reachable from outside my computer.
-- **Impact:** behind a proxy, all visitors are counted as the same IP, so one person can get others blocked.
+- **Why it is dangerous:** a login cookie is a pass, so whoever steals it becomes that person without a password. If the cookie goes out even once over an unencrypted connection, someone eavesdropping on the same network can take it. Also, behind a proxy, all visitors are counted as the same IP, so one person can get others blocked. It works fine on my computer and only shows up once deployed.
 - **Suggested fix:** add proxy settings and accept only local connections by default.
 
 ### MONGLE-13. Weak passwords are accepted and registered emails are revealed (Low) {#mongle-13}
 
+- **Background concepts:** **account enumeration** means learning which emails are registered from differences in responses. Mongle Shop's login page is built to give the same message and a similar response time for emails that do not exist, but the sign-up page gives away the same information.
 - **How it was found:** I signed up with common passwords and with an email that already existed.
 - **Reproduction:** `12345678`, `password` and a password identical to the email were all accepted. For an existing email, the site says it is already registered. While logged in, 40 wrong guesses of the current password were not blocked.
+- **Why it is dangerous:** an attacker first narrows down registered emails, then tries common passwords. If common passwords are allowed, a few tries may be enough, so an account can fall even when the attempt limit works properly. On its own it leaks only a little information, so I rated it Low, but the risk grows when combined with [MONGLE-01](#mongle-01).
 - **Suggested fix:** reject common passwords and limit attempts on password changes too.
 
 ### MONGLE-14. Anyone can review products they never bought, and admins cannot delete reviews (Low) {#mongle-14}
 
+- **Background concepts:** **user-generated content** is text members post themselves, such as reviews. Who may write it (eligibility) and who can remove it when something goes wrong (moderation) have to be designed together. **Abuse** means exploiting gaps in the rules without breaking the feature.
 - **How it was found:** I checked what a new account can do without buying anything.
 - **Reproduction:** one account left a 1-star review on all 20 products, and even the admin account could not delete them. The "verified purchase" badge was correctly absent.
-- **Impact:** if someone manipulates ratings or plants a malicious review as in [MONGLE-05](#mongle-05), the admin pages offer no way to remove it.
+- **Why it is dangerous:** if ratings are manipulated, customers choose products based on false information. In this store, reviews are also input to the chatbot, so letting anyone write a review means **letting anyone talk to the chatbot**. Even if a malicious review like the one in [MONGLE-05](#mongle-05) is found, the admin pages offer no way to remove it.
 - **Suggested fix:** allow reviews only from buyers and add a delete feature for admins.
 
 ### MONGLE-15. Someone else's email can be registered, with no way to recover it (Low) {#mongle-15}
 
+- **Background concepts:** **ownership verification** means sending a confirmation link by email to check that the person owns the address. **Account pre-registration** is an attack that creates an account with someone's email before the real owner does.
 - **How it was found:** I followed how the site confirms who owns an account.
 - **Reproduction:** I signed up with another person's email without any verification and even placed an order. Signing up again with that email is then refused, and there is no password reset.
+- **Why it is dangerous:** the real owner cannot sign up with their own email and, with no password reset, has no way to get it back on their own. Impersonation is also possible, by leaving orders or reviews under someone else's name and email. If order emails are added later, information could go to the wrong person.
 - **Suggested fix:** add email verification and password reset.
 
 ### MONGLE-16. An old login survives if made while the password is being changed (Low) {#mongle-16}
 
+- **Background concepts:** **session invalidation** means making issued passes unusable. Ending all existing logins when a password changes is one example. Mongle Shop has this feature, but a login that already passed the old password check slips through the net if it completes just after "end them all".
 - **How it was found:** I ran a password change and a login at nearly the same time.
 - **Reproduction:** changing the password is supposed to log out other devices. But when I logged in with the old password during the change, 50 of 75 logins were still active afterwards. On a second run, with the computer busy, it was 13 of 75. The result depends on timing.
+- **Why it is dangerous:** changing the password is the last resort when you suspect your account was taken. The user believes they are safe because they changed it, while the attacker's login remains. In the code, a login lasts 14 days, so a gap of a brief moment turns into long access.
 - **Severity rationale:** the attacker must know the old password and hit a short window.
 - **Suggested fix:** check again whether the password has changed just before completing a login.
 
 ### MONGLE-17. A guest's chat carries over to the next member who logs in (Low) {#mongle-17}
 
+- **Background concepts:** **session carry-over** keeps a guest's state after they log in. It is convenient for a cart, but logging in is also a moment when the user may change. When the level of trust changes, you have to decide what to pass on and what to drop.
 - **How it was found:** I set up two people using one browser in turn. Confirmed with a fake model.
 - **Reproduction:** when a member logged in on a browser where a guest had left messages, the previous person's messages appeared in the chat window and were sent to the model as that member's own history.
-- **Impact:** on a shared PC, chats are exposed and planted instructions mix into a conversation that has the member's permissions.
+- **Why it is dangerous:** on a shared PC, the previous person's chat is visible to the next. With a chatbot there is one more problem: instructions the previous person planted mix into the next member's conversation, and that conversation has permission to look up the member's orders. It requires using the same browser, so I rated it Low.
 - **Suggested fix:** carry over only the cart, and start a new chat at login.
 
 ### MONGLE-18. Location data in product photos is published as is (Low) {#mongle-18}
 
+- **Background concepts:** **metadata (EXIF)** is information stored inside a photo file, such as the time, device and location. It is not visible on screen, but anyone who downloads the file can read it.
 - **How it was found:** I compared an uploaded file with the downloaded one.
 - **Reproduction:** I uploaded a JPG containing a location data string as an admin and downloaded it without logging in. The file was unchanged and the location was still there.
+- **Why it is dangerous:** it is published without the uploader knowing. If the product photo was taken at home, it can reveal where home is, and files already downloaded cannot be recalled. Only admins can upload photos in this app, so I rated it Low, but if members could post photo reviews, every member would be exposed.
 - **Suggested fix:** strip photo metadata before saving.
+
+### Combinations that are more dangerous together {#chains}
+
+Attackers do not use just one vulnerability. Linking small problems into major damage is called an **attack chain**. It is why low-rated issues need fixing too.
+
+| Combination | How it links up | What I confirmed |
+|---|---|---|
+| [14](#mongle-14) → [05](#mongle-05) | Post a malicious review on a product never bought → the chatbot reads it → address change card | Reproduced from start to finish with a fake model |
+| [13](#mongle-13) → [01](#mongle-01) → [08](#mongle-08) | Learn which emails are registered → guess passwords in bulk → no record is left | Each reproduced separately, not run as one chain |
+| [04](#mongle-04) → [03](#mongle-03) | Order in bulk without limits → order numbers run out → everything stops | Reproduced with the stock increased |
 
 ## 7. What was safe {#safe}
 
@@ -607,3 +845,9 @@ Leave out the check name to run every check in a file. The `output` and `card` c
 - [Veracode, GenAI Code Security Report announcement (2025-07-30)](https://www.businesswire.com/news/home/20250730694951/en)
 - [N. Perry et al., "Do Users Write More Insecure Code with AI Assistants?"](https://arxiv.org/abs/2211.03622)
 - [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms)
+
+**Further reading**
+
+- [PortSwigger Web Security Academy: Race conditions](https://portswigger.net/web-security/race-conditions): explanations and labs on race conditions
+- [Node.js: Don't Block the Event Loop (or the Worker Pool)](https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop): the event loop and worker threads
+- [OWASP LLM Prompt Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html): ways to defend against prompt injection
