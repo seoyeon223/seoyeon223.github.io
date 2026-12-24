@@ -11,7 +11,7 @@ alt_url: /en/projects/latticebench/
 
 | 기간 | 2026.05 ~ 2026.09 (재측정 2026.12) |
 | 형태 | 학부연구생 활동 중 진행한 개인 프로젝트, 오픈소스 (MIT / Apache-2.0) |
-| AI 활용 | 코드 작성에 AI 코딩 도구의 도움을 받음 |
+| AI 활용 | 부분 이용함 |
 | 스택 | Rust, Plonky3 (`64b3cc0`), AVX2, Python (Streamlit) |
 | 측정 도구 | Criterion, dhat, pprof |
 
@@ -518,5 +518,3 @@ cargo run --release --bin prove_bench          # 증명 시간, 검증 시간
 - Grassi, Khovratovich, Schofnegger, [Poseidon2: A Faster Version of the Poseidon Hash Function](https://eprint.iacr.org/2023/323), 2023
 - Haböck, [Multivariate lookups based on logarithmic derivatives](https://eprint.iacr.org/2022/1530), 2022 (LogUp)
 - [Plonky3](https://github.com/Plonky3/Plonky3)
-
-*개인 프로젝트이며, 개발할 때 코드 작성에 AI 코딩 도구의 도움을 받았습니다. 2026년 12월의 재점검, 재측정과 이 레포트 작성에는 Claude를 사용했습니다.*

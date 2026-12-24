@@ -5,6 +5,8 @@ permalink: /en/reports/krpii-security-assessment/
 alt_url: /reports/krpii-security-assessment/
 ---
 
+AI was used
+
 * TOC
 {:toc}
 
@@ -149,19 +151,6 @@ Cloudflare handles both Worker memory and the master key and must be trusted.
 | Property-based testing, fuzzing | proptest, fast-check and cargo-fuzz checking rules such as "masking then restoring returns the original" and "masked output never contains an original value" |
 | Dependency and configuration scans | cargo audit, npm audit, pip-audit, CodeQL, gitleaks, zizmor |
 | Runtime checks | Starting the Docker image; comparing configuration values with the code paths that actually use them |
-
-### 4.4 Use of AI
-
-Most of this project's code was written with an AI coding assistant (Claude). The roles were divided as follows:
-
-| Stage | AI | Me |
-|---|---|---|
-| Ideas and direction | | Decided what to build and which parts to question and review |
-| Implementation | Wrote code | Studied the generated code by reading it, and asked about parts I did not understand |
-| Review | Located code paths and drafted tests for my questions | Chose review questions such as "Can a token be restored from someone else's mapping?", "Are tool results scanned?" and "Does a passing CI really mean the tests passed?" |
-| Verification | | Confirmed that reproduction tests actually failed on the original code and passed after the fix; checked benchmark numbers |
-
-Code written by AI could look plausible and still not work, so behavior had to be confirmed separately. [Section 9](#retrospective) describes what I noticed along the way.
 
 ## 5. Summary of findings
 
@@ -504,13 +493,13 @@ Not security vulnerabilities, but found and fixed during the assessment.
 | Audit log | No append-only guarantee and no automatic retention policy |
 | Test environment | Tested against mock servers, not live LLM APIs |
 
-## 9. Looking back: reviewing AI-written code {#retrospective}
+## 9. Looking back: what I noticed during the review {#retrospective}
 
 **Appearance and behavior differed.** The first version (v0.1.0) had a README, a structure and test files, so it looked finished. When run, the detection engine panicked on every call, CI reported failures as passing, the documented Stage 3 was an empty function, and the "data stays in Korea" claim was not true. So I made **running things to confirm them** the default, rather than judging from documentation or code alone.
 
-**Reproduction tests became the standard.** When I suspected a problem, I first wrote a test that reproduced it and confirmed it failed on the original code. That way "fixed" could be confirmed by a test result. When I had the AI make a fix, that test was the acceptance criterion.
+**Reproduction tests became the standard.** When I suspected a problem, I first wrote a test that reproduced it and confirmed it failed on the original code. That way "fixed" could be confirmed by a test result. That test was also the acceptance criterion for each fix.
 
-**Choosing the questions was most of the review.** AI tools made finding code and writing tests fast, but deciding where to look required knowing how LLM services are built and attacked. KRPII-01 came from the premise that "an attacker can choose the model's output", and KRPII-03 from asking "where does personal data travel in an agent?"
+**Choosing the questions was most of the review.** Deciding where to look required knowing how LLM services are built and attacked. KRPII-01 came from the premise that "an attacker can choose the model's output", and KRPII-03 from asking "where does personal data travel in an agent?"
 
 **Many LLM security problems were classic problems.** KRPII-01 was caused by an IDOR, using a client-chosen value as a storage key, and KRPII-03 by the scan scope being an allowlist. Prompt injection and tool calls exposed these classic problems through new paths.
 

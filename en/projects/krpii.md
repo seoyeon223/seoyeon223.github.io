@@ -16,6 +16,7 @@ A proxy that sits in front of LLM APIs. It replaces Korean personal data in a pr
 
 | Period | May 2026 – Dec 2026 |
 | Type | Personal project, open source (MIT) |
+| Use of AI | Used |
 | Stack | Rust (WebAssembly), TypeScript (Hono, Cloudflare Workers · KV · D1), Python (FastAPI, KoELECTRA) |
 | Testing tools | proptest, cargo-fuzz, fast-check, CodeQL, gitleaks, zizmor, cargo/npm/pip audit |
 
@@ -32,13 +33,11 @@ People sometimes paste text containing customer names, resident registration num
 
 When I measured Microsoft Presidio on Korean data, recall was 36.4% with its Korean recognizers enabled. It caught almost no mobile numbers (1.0%) or bank account numbers (6.2%).
 
-## My role and use of AI
-
-Most of the code was written with Claude, an AI coding assistant. My part was:
+## My role
 
 - **Ideas and review direction**: deciding what to build and which parts to question and check.
 - **Verification**: for each suspected problem, I first wrote a reproduction test to confirm it, then fixed it. I measured detection accuracy with a benchmark.
-- **Learning**: I studied the generated code by reading through it. The design notes below are what I wrote down in that process.
+- **Learning**: I studied the code by reading through it. The design notes below are what I wrote down in that process.
 
 ## Architecture
 

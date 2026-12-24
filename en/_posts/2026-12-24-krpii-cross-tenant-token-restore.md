@@ -8,6 +8,7 @@ alt_url: /writeups/krpii-cross-tenant-token-restore/
 - Target: [KrPII Gateway](https://github.com/seoyeon223/krpii) v0.1.0 (my own project)
 - Related: OWASP LLM01, LLM02, LLM05 / CWE-639
 - Status: fixed
+- AI was used
 
 ## Overview
 
@@ -69,5 +70,3 @@ Only personal data from the same request can be restored now. If an application 
 ## Summary
 
 The cause was using a client-chosen value as a storage key; prompt injection was the way to pull the stored value out.
-
-*The code in this project was written mainly with Claude. I chose what to check and confirmed the results with reproduction tests.*

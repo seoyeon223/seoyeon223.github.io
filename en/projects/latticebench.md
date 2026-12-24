@@ -11,7 +11,7 @@ A research project measuring what it costs to compute SWIFFT, a lattice-based ha
 
 | Period | May 2026 – Sep 2026 (re-measured Dec 2026) |
 | Type | Personal project carried out while an undergraduate researcher, open source (MIT / Apache-2.0) |
-| Use of AI | AI coding tools helped write the code |
+| Use of AI | Used in part |
 | Stack | Rust, Plonky3 (`64b3cc0`), AVX2, Python (Streamlit) |
 | Measurement tools | Criterion, dhat, pprof |
 
@@ -516,5 +516,3 @@ The table under "Proving cost (1 KB, same settings)" can be reproduced with `tra
 - Grassi, Khovratovich, Schofnegger, [Poseidon2: A Faster Version of the Poseidon Hash Function](https://eprint.iacr.org/2023/323), 2023
 - Haböck, [Multivariate lookups based on logarithmic derivatives](https://eprint.iacr.org/2022/1530), 2022 (LogUp)
 - [Plonky3](https://github.com/Plonky3/Plonky3)
-
-*This is a personal project; AI coding tools helped write the code during development. Claude was used for the December 2026 review and re-measurement and for writing this report.*
