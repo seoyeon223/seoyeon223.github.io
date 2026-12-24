@@ -8,7 +8,7 @@ alt_url: /writeups/ruleproof-auditing-my-own-projects/
 - Targets: five projects I built myself
 - Tool: ruleproof (my own testing tool; the code is private)
 - Result: 20 issues confirmed by attack (6 high, 9 medium, 5 low)
-- Status: 11 confirmed blocked in a fixed copy, and all 5 issues in personal project 4 fixed in the live service
+- Status: 13 confirmed blocked in a fixed copy, and all 5 issues in personal project 4 fixed in the live service
 - Tested on: 2026-12-24
 - AI was used
 
@@ -104,7 +104,7 @@ A Python app that analyzes an uploaded CSV and shows the result on screen and as
 
 ### 1-1. Paid features open without paying (high)
 
-CWE-602 · fix confirmed in a copy
+CWE-602 · fix confirmed in a copy. The original code stays as it is, because the app does not take real payments
 
 **What was wrong.** A query value in the URL decided whether paid features were open. Visitors can change the URL however they like.
 
@@ -204,15 +204,18 @@ await saveResponse(shop, body);
 
 **Why it happened.** The limit was written as a pricing feature. Visitors who are not logged in can also raise this number, so it can be used as an attack.
 
-**How to fix it.** Limit requests per visitor before checking the total.
+**How I fixed it.** I added a separate limit on how many responses one visitor can save in 24 hours. The checks and the save run inside a per-shop lock, so requests sent at the same time cannot all pass.
 
 ```ts
-if (!(await rateLimit.take(`${shop}:${visitorKey}`, { max: 5, windowSec: 3600 }))) {
-  return json({ ok: false }, { status: 429 });
-}
+await db.transaction(async (tx) => {
+  await tx.lock(shop);
+  if ((await tx.countLast24h(shop, visitorKey)) >= VISITOR_LIMIT) return null;
+  if ((await tx.countThisMonth(shop)) >= FREE_LIMIT) return null;
+  return tx.saveResponse(shop, visitorKey, body);
+});
 ```
 
-In the copy, I confirmed the block with a counter kept in memory. A real service may run on several servers, so the count belongs in shared storage. If visitors are told apart by IP, first check that the proxy in front passes the correct address.
+There is no login, so visitors are told apart by IP. The IP itself is not stored, only a hash that differs per shop. If the proxy in front overwrites the visitor's IP, everyone looks like one person, so check the value that actually arrives first. This does not stop an attack that uses many IPs.
 
 ### 2-2. A formula in the email field stays in the CSV (medium)
 
@@ -295,7 +298,7 @@ A TypeScript server that finds personal data in requests to an LLM, replaces it 
 
 ### 3-1. Messages starting with certain characters are skipped entirely (high)
 
-CWE-184 · not fixed yet
+CWE-184 · fix confirmed in a copy
 
 **What was wrong.** Binary content such as images does not need scanning, so `data:` URLs are skipped. But the code only checked whether a value **starts with** `data:`. Ordinary text starting that way was sent without being scanned, and it also passed the setting that blocks requests containing personal data.
 
@@ -306,20 +309,20 @@ if (value.startsWith("data:")) {
 }
 ```
 
-**Why it happened.** The condition should have been "is this binary?" but was written as "does this start like binary?". The blocking setting looked only at how much personal data was found, and ignored the fact that part of the request had not been scanned.
+**Why it happened.** The condition should have been "is this binary?" but was written as "does this start like binary?". The blocking setting relies on how much personal data was found, so personal data in text that was never scanned counted as zero.
 
-**How to fix it.** Skip only values that match a base64 data URL to the end, and never skip in fields that hold human-written text. When blocking is on, also block requests with parts that could not be scanned.
+**How I fixed it.** A value is skipped only in the specific fields that hold data URLs, and only when the whole value is a base64 data URL. All other text is scanned even if it starts with `data:`, so the blocking setting works as intended.
 
 ```ts
-const DATA_URL = /^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]+={0,2}$/;
-if (!isTextField && DATA_URL.test(value)) { /* skip */ }
+const DATA_URL_FIELDS = new Set(["url", "image_url", "file_data"]);
+const DATA_URL = /^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]*={0,2}$/;
 
-if (blockOnPii && (matches.length > 0 || skipped.size > 0)) return forbidden();
+if (DATA_URL_FIELDS.has(key) && DATA_URL.test(value)) { /* skip */ }
 ```
 
 ### 3-2. Scanning is skipped based on the field name alone (high)
 
-CWE-200 · not fixed yet
+CWE-200 · fix confirmed in a copy
 
 **What was wrong.** Fields defined by the LLM API, such as `id`, `role` and `index`, are not personal data, so they are skipped. This list was applied at **every depth** of the request body. App developers choose the argument names for tool calls, so if an argument happened to be called `id`, even a resident registration number inside it was not masked.
 
@@ -334,13 +337,15 @@ function visit(key: string, value: unknown) {
 
 **Why it happened.** The code walks the whole body so that new fields are not missed, and the exception list was applied to the whole body along with it. The same name can mean different things in different places.
 
-**How to fix it.** Skip only in the places the API defines. Inside tool arguments, turn the exceptions off and scan every value.
+**How I fixed it.** Names are skipped only in the places the API defines. Inside tool arguments, `metadata` and other places where users choose the names, the exceptions are off and every value is scanned.
 
 ```ts
-function visit(key: string, value: unknown, inToolArgs: boolean) {
-  if (!inToolArgs && SKIP_KEYS.has(key)) return;
-  const inside = inToolArgs || key === "input" || key === "arguments";
-  // pass `inside` on to the nested values
+const FREE_FORM_KEYS = new Set(["input", "arguments", "metadata"]);
+
+function visit(key: string, value: unknown, freeForm: boolean) {
+  if (!freeForm && SKIP_KEYS.has(key)) return;
+  const inner = freeForm || FREE_FORM_KEYS.has(key);
+  // pass `inner` on to the nested values
 }
 ```
 
@@ -503,7 +508,7 @@ No issues were found. It has no server or login, so there is little for someone 
 
 ruleproof sends **the same attack to the same place** in the fixed code and compares the results. It says "fixed" only when the attack reached the feature and was blocked. If the app stopped or the attack never got there, it says it cannot tell.
 
-So far I have fixed 11 issues (1-1 to 1-3, 2-1 to 2-4 and 4-1 to 4-4) in a copy and confirmed that the same attacks are blocked. The fixes for 4-1 to 4-4 are also applied to the live database, where I confirmed that reading the table with the public key is refused. The fix for 4-5 is deployed, and I confirmed that the live site sends the headers. The other 8 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
+So far I have fixed 13 issues (1-1 to 1-3, 2-1 to 2-4, 3-1, 3-2 and 4-1 to 4-4) in a copy and confirmed that the same attacks are blocked. The fixes for 4-1 to 4-4 are also applied to the live database, where I confirmed that reading the table with the public key is refused. The fix for 4-5 is deployed, and I confirmed that the live site sends the headers. The other 6 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
 
 ## How well does the tool detect issues?
 
@@ -527,7 +532,7 @@ To see how many false alarms it raises, I ran it on Gitea, an app in real-world 
 
 ## Next steps
 
-1. Apply fixes to the original projects, starting with the 4 remaining high-severity issues (1-1, 2-1, 3-1 and 3-2).
+1. Deploy the fixes for the high-severity issues 2-1, 3-1 and 3-2 first, then fix the rest.
 2. Retest with the same attacks.
 3. Update this post with the retest results.
 
