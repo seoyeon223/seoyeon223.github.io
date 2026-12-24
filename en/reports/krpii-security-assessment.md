@@ -27,24 +27,15 @@ Companies use LLMs in two main ways:
 - **Staff type it in:** they paste work material directly, for example "Summarize this call with the customer (Hong Gildong, 800101-1234567, 010-1234-5678)".
 - **An app calls the LLM:** a support chatbot or internal tool calls an LLM API and, when needed, queries a database and passes the result to the model (agents, tool calls).
 
-Either way, text containing personal data goes **outside the company, usually to an LLM provider's servers abroad**. After a large Korean company's employees were reported in 2023 to have entered internal source code into ChatGPT, many companies restricted or set rules for internal use of generative AI. Training alone cannot stop people from pasting things by mistake, so a filter is needed on the path the request takes. KrPII Gateway is a proxy placed on that path (a gateway).
+Either way, text containing personal data goes **outside the company, usually to an LLM provider's servers abroad**. As cases of work material being entered into generative AI became known, many companies restricted internal use or set separate rules for it. Training alone cannot stop people from pasting things by mistake, so a filter is needed on the path the request takes. KrPII Gateway is a proxy placed on that path (a gateway).
 
 ### 2.2 Why personal data leaks matter
 
-**Many identifiers cannot be changed.** A leaked password can be changed; a Korean resident registration number is used for life. A change procedure has existed since 2017, but only under limited conditions, such as when a leak has caused or is likely to cause harm. Names, dates of birth and medical records cannot be changed either. Once data spreads, it cannot be recalled.
+**Many identifiers cannot be changed.** A leaked password can be changed; a Korean resident registration number is used for life. A change procedure exists, but its conditions are strict. Names, dates of birth and medical records cannot be changed either. Once data spreads, it cannot be recalled.
 
 **Leaks lead to further harm.** A name, phone number and RRN leaked together are raw material for voice phishing, identity theft and smishing. Medical records or account details can lead directly to discrimination or financial loss.
 
-**There are legal obligations.** Korea's Personal Information Protection Act (PIPA) treats some categories more strictly:
-
-| Category | Examples | Article |
-|---|---|---|
-| Unique identifiers | RRN, passport, driver's license and alien registration numbers | Art. 24 |
-| Resident registration numbers | Processing restricted unless a law allows it | Art. 24-2 |
-| Sensitive information | Health, genetic information, etc. | Art. 23 |
-| Cross-border transfer | Consent or other conditions required to send personal data abroad | Art. 28-8 |
-
-The 2023 amendment changed the cap on administrative fines to **3% of total revenue**, rather than revenue related to the violation. Sending customer data to an overseas LLM provider is directly subject to the cross-border transfer rules.
+**There are legal obligations.** Korea's Personal Information Protection Act (PIPA) treats unique identifiers such as resident registration numbers and sensitive information such as health data more strictly than other personal data, and sets separate conditions for sending personal data abroad. Violations can lead to sanctions such as administrative fines. Sending customer data to an overseas LLM provider falls directly under these cross-border transfer rules.
 
 **Retention by the LLM provider cannot be controlled.** Providers differ in how long they keep API data and whether they train on it, and their policies can change. Once data is sent, the sender cannot confirm that it was deleted. Masking before sending is the most reliable option.
 
@@ -367,7 +358,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 **Background concepts**
 
-- **Data minimization:** process and send only the minimum data needed for the purpose. It is one of the protection principles in Article 3 of Korea's PIPA. Even a security tool adds exposure points if it sends data further in order to detect it.
+- **Data minimization:** process and send only the minimum data needed for the purpose. It is one of the basic principles of personal data protection. Even a security tool adds exposure points if it sends data further in order to detect it.
 - **Crossing trust boundaries:** if the original text is processed only inside the Worker, the Worker is the only exposure point. Sending it to the NER server adds another provider (Fly.io), another country (Japan) and a network hop.
 - **Fail-open vs fail-closed:** when a security control fails, letting requests through is fail-open and blocking them is fail-closed. Fail-closed is safer, but the whole service stops whenever an external server briefly goes down. This gateway is fail-closed for Stage 1 (inside the Worker) and partially fail-open for NER (external).
 
@@ -403,7 +394,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 **Background concepts**
 
-- **Software supply-chain attacks:** compromising not your code but the libraries, build tools or AI models you use. The backdoor planted in the xz-utils compression library and discovered in 2024 is a well-known example; in AI, security vendors have reported model files containing malicious code uploaded to model hubs.
+- **Software supply-chain attacks:** compromising not your code but the libraries, build tools or AI models you use. There have been cases of a backdoor planted in a widely used open-source library and later discovered, and in AI, cases of model files containing malicious code uploaded to public repositories.
 - **pickle deserialization:** Python's pickle format stores objects, and loading it can execute arbitrary code. PyTorch's older model format (`pytorch_model.bin`) is pickle-based. `safetensors` stores only numeric arrays (tensors), so loading it runs no code.
 - **Version and hash pinning:** a range such as `>=1.0` can install a different version on each build. A lockfile fixes exact versions; a hash fixes the file contents too. GitHub Actions tags (`@v4`) can later be moved to another commit, so actions are pinned by commit SHA.
 
