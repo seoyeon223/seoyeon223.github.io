@@ -18,6 +18,10 @@ tools:
     url: /en/projects/sinkscope/
     summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then confirms it with a harmless canary. (In progress)
     tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
+  - name: CanaryProof
+    url: /en/projects/canaryproof/
+    summary: A tool that checks open-source AI agent software for vulnerabilities by actually attacking it in an isolated environment. In development; the code is still private.
+    tags: [In progress, Python, Semgrep, Docker, MCP]
   - name: KrPII Gateway
     url: /en/projects/krpii/
     summary: A proxy that masks Korean personal data before a prompt reaches an LLM API and restores it in the response. I fixed 8 issues found while reviewing it.

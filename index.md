@@ -18,6 +18,10 @@ tools:
     url: /projects/sinkscope/
     summary: AI 에이전트 코드에서 모델이 고른 값이 위험한 함수까지 흘러가는 길을 찾고, 무해한 표식으로 확인하는 도구입니다. (진행 중)
     tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
+  - name: CanaryProof
+    url: /projects/canaryproof/
+    summary: AI 에이전트용 오픈소스의 취약점을 격리된 환경에서 실제로 공격해 확인하는 도구입니다. 개발 중이며 코드는 아직 비공개입니다.
+    tags: [진행 중, Python, Semgrep, Docker, MCP]
   - name: KrPII Gateway
     url: /projects/krpii/
     summary: LLM API 앞단에서 한국 개인정보를 마스킹하고 응답에서 복원하는 프록시입니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
