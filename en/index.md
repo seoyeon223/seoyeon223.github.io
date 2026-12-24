@@ -14,6 +14,10 @@ reports:
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
 tools:
+  - name: AgentScope
+    url: /en/projects/agentscope/
+    summary: A tool that checks open-source AI agent software for vulnerabilities by actually attacking it in an isolated environment. In development; the code is still private.
+    tags: [In progress, Python, Semgrep, Docker, MCP]
   - name: KrPII Gateway
     url: /en/projects/krpii/
     summary: A proxy that masks Korean personal data before a prompt reaches an LLM API and restores it in the response. I fixed 8 issues found while reviewing it.

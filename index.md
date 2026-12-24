@@ -14,6 +14,10 @@ reports:
     url: /reports/krpii-security-assessment/
     summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
 tools:
+  - name: AgentScope
+    url: /projects/agentscope/
+    summary: AI 에이전트용 오픈소스의 취약점을 격리된 환경에서 실제로 공격해 확인하는 도구입니다. 개발 중이며 코드는 아직 비공개입니다.
+    tags: [진행 중, Python, Semgrep, Docker, MCP]
   - name: KrPII Gateway
     url: /projects/krpii/
     summary: LLM API 앞단에서 한국 개인정보를 마스킹하고 응답에서 복원하는 프록시입니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
