@@ -16,7 +16,7 @@ A research project measuring what it costs to compute SWIFFT, a lattice-based ha
 
 **Summary**
 
-- For a 1 KB input, the SWIFFT trace is 2.3× the size of Keccak's and 165× that of Poseidon2. With all three circuits on the same proof settings, SWIFFT takes 6.1× the proving time and 4.3× the peak memory of Keccak.
+- For a 1 KB input, the SWIFFT trace is 2.3× the size of Keccak's and 165× that of Poseidon2. With all three circuits on the same proof settings, SWIFFT takes 5.9× the proving time and 4.3× the peak memory of Keccak.
 - 38.5% of the cells are bit decompositions, needed to check arithmetic mod 257 inside the BabyBear field. Another 30.5% is padding to a power-of-two row count.
 - The circuit checks the calculation in each row but **not the connections between rows**. It therefore does not prove a whole hash, and the SWIFFT costs here should be read as lower than those of a finished circuit.
 
@@ -138,13 +138,15 @@ The NTT gives a 3.9× speedup and AVX2 another 2.2×, for 8.4× over Naive. That
 
 ### Proving cost (1 KB, same settings)
 
-The original measurements used different input sizes and settings per circuit, so they could not be compared directly. I measured again with settings under which all three circuits verify (`log_blowup=3`, 100 queries, `cap_height=0`). Times are medians of 10 runs.
+The original measurements used different input sizes and settings per circuit, so they could not be compared directly. I measured again with settings under which all three circuits verify (`log_blowup=3`, 100 queries, `cap_height=0`). Times are medians of 10 proofs and do not include trace generation.
 
 | Circuit | Proving time | Verification time | Peak memory |
 |---|---|---|---|
-| SWIFFT | 1,104 ms | 8.5 ms | 108,494 KB |
-| Keccak | 180 ms | 12.2 ms | 25,289 KB |
-| Poseidon2 | 3.3 ms | 2.3 ms | 708 KB |
+| SWIFFT | 1,057 ms | 7.8 ms | 108,494 KB |
+| Keccak | 178 ms | 11.8 ms | 25,289 KB |
+| Poseidon2 | 3.4 ms | 2.6 ms | 708 KB |
+
+Over four runs of the measurement program, proving time ranged over 1,026–1,136 ms for SWIFFT, 172–228 ms for Keccak and 3.3–5.1 ms for Poseidon2. The slowest values came from a run right after a build.
 
 SWIFFT and Keccak also verify at the lighter `log_blowup=1`, where peak memory is 27,628 KB and 9,395 KB, a 2.9× difference.
 
@@ -165,7 +167,7 @@ Only 11.9% of the cells hold values the arithmetic itself needs. The largest cos
 
 - **Being mostly arithmetic did not make SWIFFT cheap to prove.** When the hash modulus differs from the proof system's field, every reduction needs a range proof. Poseidon2 computes directly in BabyBear and avoids this cost.
 - **Matching the field could save about 3×.** If every bit-decomposition column disappeared, 48 columns would become 16 and 1,572,864 cells would become 524,288. This is an optimistic estimate, not something I built, and it is still 55× Poseidon2.
-- **Native speed and proving cost rank differently.** Poseidon2 is 3.7× slower than SWIFFT-AVX2 natively but more than 330× faster to prove.
+- **Native speed and proving cost rank differently.** Poseidon2 is 3.7× slower than SWIFFT-AVX2 natively but about 310× faster to prove.
 
 ## Problems found in review
 
@@ -207,10 +209,9 @@ The numbers on this page take these problems into account. Problems 2–5 have b
 ## Next steps
 
 1. Add constraints between rows and public inputs/outputs, then measure again
-2. Add proving-time measurements for SWIFFT, Keccak and Poseidon2 to the repository
-3. Compare cell counts using lookups for range checks instead of bit decomposition
-4. Measure the cost of proving many inputs together
-5. Measure the original SWIFFT setup, with 0/1 coefficients and random keys
+2. Compare cell counts using lookups for range checks instead of bit decomposition
+3. Measure the cost of proving many inputs together
+4. Measure the original SWIFFT setup, with 0/1 coefficients and random keys
 
 ## Reproducing
 
@@ -223,8 +224,9 @@ cargo run --release --bin air_swifft_unified   # unified circuit and forgery tes
 cargo run --release --bin trace_swifft         # cells, cost breakdown, memory
 cargo run --release --bin mem_prove_keccak     # Keccak memory
 cargo run --release --bin mem_prove_poseidon2  # Poseidon2 memory
+cargo run --release --bin prove_bench          # proving and verification time
 ```
 
-The table under "Proving cost (1 KB, same settings)" lists peak memory that the commands above reproduce. Proving and verification times came from separate code with the same settings plus timing, which is not in the repository.
+The table under "Proving cost (1 KB, same settings)" can be reproduced with `trace_swifft`, `mem_prove_*` and `prove_bench`. Times vary with the computer and its state.
 
 *I used AI coding tools while developing this project, and Claude for the review, the re-measurement and the writing of this report.*
