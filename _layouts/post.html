@@ -1,0 +1,12 @@
+---
+layout: default
+---
+<article>
+  <header class="tile lavender title">
+    <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time>
+    <h1>{{ page.title | escape }}</h1>
+  </header>
+  <div class="tile prose">
+{{ content }}
+  </div>
+</article>

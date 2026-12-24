@@ -2,9 +2,8 @@
 title: "Another tenant's resident registration number restored through prompt injection"
 lang: en
 permalink: /en/writeups/krpii-cross-tenant-token-restore/
+alt_url: /writeups/krpii-cross-tenant-token-restore/
 ---
-
-<p align="right"><a href="{{ '/writeups/krpii-cross-tenant-token-restore/' | relative_url }}">한국어</a></p>
 
 - Target: [KrPII Gateway](https://github.com/seoyeon223/krpii) v0.1.0 (my own project)
 - Related: OWASP LLM01, LLM02, LLM05 / CWE-639

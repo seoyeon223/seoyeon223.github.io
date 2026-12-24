@@ -2,9 +2,8 @@
 layout: page
 title: KrPII Gateway
 permalink: /projects/krpii/
+alt_url: /en/projects/krpii/
 ---
-
-<p align="right"><a href="{{ '/en/projects/krpii/' | relative_url }}">English</a></p>
 
 LLM API 앞에 두는 프록시입니다. 프롬프트에 든 한국 개인정보를 `${RRN_001}` 같은 토큰으로 바꿔서 보내고, 응답에 나온 토큰을 원래 값으로 되돌립니다. 기존 OpenAI/Anthropic SDK에서 `base_url`만 바꾸면 그대로 쓸 수 있습니다.
 
@@ -14,8 +13,6 @@ LLM API 앞에 두는 프록시입니다. 프롬프트에 든 한국 개인정�
 
 ![프롬프트의 주민번호·전화번호·카드번호가 토큰으로 바뀌어 LLM에 전달되고, 응답에서 원래 값으로 복원되는 터미널 데모]({{ '/assets/img/krpii-demo.svg' | relative_url }})
 
-| | |
-|---|---|
 | 기간 | 2026.05 ~ 2026.12 |
 | 형태 | 개인 프로젝트, 오픈소스 (MIT) |
 | 스택 | Rust (WebAssembly), TypeScript (Hono, Cloudflare Workers · KV · D1), Python (FastAPI, KoELECTRA) |

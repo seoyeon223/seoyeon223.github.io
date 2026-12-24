@@ -2,9 +2,8 @@
 layout: page
 title: KrPII Gateway
 permalink: /en/projects/krpii/
+alt_url: /projects/krpii/
 ---
-
-<p align="right"><a href="{{ '/projects/krpii/' | relative_url }}">한국어</a></p>
 
 A proxy that sits in front of LLM APIs. It replaces Korean personal data in a prompt with tokens such as `${RRN_001}` and puts the original values back into the response. Existing OpenAI/Anthropic SDKs work by changing only `base_url`.
 
@@ -14,8 +13,6 @@ A proxy that sits in front of LLM APIs. It replaces Korean personal data in a pr
 
 ![Terminal demo: resident registration, phone and card numbers in a prompt are replaced with tokens before reaching the LLM, then restored in the response]({{ '/assets/img/krpii-demo.svg' | relative_url }})
 
-| | |
-|---|---|
 | Period | May 2026 – Dec 2026 |
 | Type | Personal project, open source (MIT) |
 | Stack | Rust (WebAssembly), TypeScript (Hono, Cloudflare Workers · KV · D1), Python (FastAPI, KoELECTRA) |

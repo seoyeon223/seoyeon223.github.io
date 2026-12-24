@@ -16,15 +16,6 @@ plugins:
   - jekyll-feed
   - jekyll-seo-tag
 
-# 상단 메뉴에 보일 페이지 (순서대로)
-header_pages:
-  - projects/krpii.md
-  - en/index.md
-
-minima:
-  social_links:
-    github: seoyeon223
-
 defaults:
   - scope:
       path: ""

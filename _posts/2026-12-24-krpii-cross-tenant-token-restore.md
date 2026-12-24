@@ -2,9 +2,8 @@
 title: "프롬프트 인젝션으로 다른 테넌트의 주민번호가 복원되던 문제"
 lang: ko
 permalink: /writeups/krpii-cross-tenant-token-restore/
+alt_url: /en/writeups/krpii-cross-tenant-token-restore/
 ---
-
-<p align="right"><a href="{{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }}">English</a></p>
 
 - 대상: [KrPII Gateway](https://github.com/seoyeon223/krpii) v0.1.0 (직접 만든 프로젝트)
 - 관련 항목: OWASP LLM01, LLM02, LLM05 / CWE-639
