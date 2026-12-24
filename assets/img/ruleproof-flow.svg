@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="236" viewBox="0 0 800 236" role="img" aria-label="ruleproof의 동작 흐름">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#594c53"/></marker></defs>
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;fill:#161214;text-anchor:middle}.b{font-weight:600;font-size:15px}.s{font-size:13px;fill:#594c53}.l{text-anchor:start}</style>
+<rect width="800" height="236" rx="24" fill="#fff3f7"/>
+<text x="28" y="36" class="b l">ruleproof의 동작 흐름</text>
+<rect x="28" y="60" width="160" height="100" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="108" y="94" class="b">범위 적기</text><text x="108" y="115" class="s">허가 근거와</text><text x="108" y="136" class="s">실행 방법</text>
+<path d="M188 110L219 110" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="222" y="60" width="160" height="100" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="302" y="94" class="b">복제본 띄우기</text><text x="302" y="115" class="s">인터넷이 차단된</text><text x="302" y="136" class="s">Docker</text>
+<path d="M382 110L413 110" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="416" y="60" width="160" height="100" rx="14" fill="#ffb9d0" stroke="#f59dbc" stroke-width="1.5"/><text x="496" y="94" class="b">비교하기</text><text x="496" y="115" class="s">정상 사용과</text><text x="496" y="136" class="s">공격의 결과</text>
+<path d="M576 110L607 110" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="610" y="60" width="160" height="100" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="690" y="94" class="b">판정</text><text x="690" y="115" class="s">깨짐, 지켜짐,</text><text x="690" y="136" class="s">시험 못 함</text>
+<path d="M690 160L690 196L302 196L302 163" fill="none" stroke="#594c53" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#a)"/><text x="496" y="217" class="s">고친 뒤 같은 공격으로 재점검</text>
+</svg>
