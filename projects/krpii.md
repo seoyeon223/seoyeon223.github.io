@@ -199,7 +199,7 @@ Anthropic 형식은 처음에 완성본만 보내서 공식 SDK가 빈 답을 �
 
 이 밖에 처음 버전에서는 탐지 엔진이 모든 호출에서 패닉했고, CI에 `continue-on-error: true`가 걸려 있어 테스트가 실패해도 통과로 표시됐습니다. NER Docker 이미지는 패키지 경로 문제로 시작되지 않았습니다. 지금은 CI에서 이미지를 실제로 띄워 인증과 이름 탐지까지 확인합니다.
 
-8건 전체의 재현·조치·검증은 [보안 진단 보고서]({{ '/reports/krpii-security-assessment/' | relative_url }})에, 1번의 자세한 과정은 [Write-up]({{ '/writeups/krpii-cross-tenant-token-restore/' | relative_url }})에 정리했습니다.
+8건 전체의 재현·조치·검증은 [보안 진단 보고서]({{ '/reports/krpii-security-assessment/' | relative_url }})에, 1번과 3번의 자세한 과정은 각각 [Write-up 1]({{ '/writeups/krpii-cross-tenant-token-restore/' | relative_url }}), [Write-up 2]({{ '/writeups/krpii-tool-result-not-scanned/' | relative_url }})에 정리했습니다.
 
 ## 테스트
 

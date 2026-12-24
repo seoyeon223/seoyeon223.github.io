@@ -199,7 +199,7 @@ For Anthropic, the first version sent only the completed message, and the offici
 
 In addition, in the first version the detection engine panicked on every call, and CI had `continue-on-error: true`, so failing tests showed as passing. The NER Docker image did not start because of a package path problem. CI now starts the image and checks authentication and name detection.
 
-Reproduction, remediation and verification for all 8 are in the [security assessment report]({{ '/en/reports/krpii-security-assessment/' | relative_url }}); issue 1 is described in detail in the [write-up]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }}).
+Reproduction, remediation and verification for all 8 are in the [security assessment report]({{ '/en/reports/krpii-security-assessment/' | relative_url }}); issues 1 and 3 are described in detail in [write-up 1]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }}) and [write-up 2]({{ '/en/writeups/krpii-tool-result-not-scanned/' | relative_url }}).
 
 ## Tests
 
