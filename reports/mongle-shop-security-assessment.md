@@ -3,6 +3,7 @@ layout: page
 title: "AI에게 맡겨 만든 쇼핑몰과 챗봇, 몽글샵 모의해킹 보고서"
 description: "보안 요구 없이 LLM으로만 만든 쇼핑몰과 상담 챗봇을 점검해 취약점 18건을 재현하고, LLM으로만 개발하면 왜 위험한지 정리한 보고서"
 permalink: /reports/mongle-shop-security-assessment/
+alt_url: /en/reports/mongle-shop-security-assessment/
 ---
 
 * TOC
