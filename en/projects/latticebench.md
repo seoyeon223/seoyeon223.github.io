@@ -181,7 +181,7 @@ While writing this report I checked the repository's documentation by running th
 
 For problem 2, the likely reason is that Plonky3's Poseidon2 circuit declares a constraint degree of 7 and so needs a larger blowup. I have not traced the exact point of failure.
 
-The numbers on this page take these problems into account. The modified code used for the review, and the fixes, are not in the repository yet.
+The numbers on this page take these problems into account. The repository's README has been corrected to match; the code fixes and the modified code used for the review are not in the repository yet.
 
 ## Limitations
 
@@ -225,4 +225,4 @@ cargo run --release --bin trace_swifft         # cells, cost breakdown, memory
 
 The table under "Proving cost (1 KB, same settings)" comes from changing `log_blowup` to 3 and `cap_height` to 0 in the measurement programs, with `num_hashes = 8` for Keccak and `num_perms = 32` for Poseidon2.
 
-*I used Claude, an AI coding assistant, for the review, the re-measurement and the writing of this report.*
+*I used AI coding tools while developing this project, and Claude for the review, the re-measurement and the writing of this report.*
