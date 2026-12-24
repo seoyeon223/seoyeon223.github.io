@@ -8,13 +8,13 @@ alt_url: /writeups/ruleproof-auditing-my-own-projects/
 - Targets: five projects I built myself
 - Tool: ruleproof (my own testing tool; the code is private)
 - Result: 20 issues confirmed by attack (6 high, 9 medium, 5 low)
-- Status: 7 confirmed blocked in a fixed copy. The original projects have not been updated yet
+- Status: 11 confirmed blocked in a fixed copy, and 4 of those fixed in the live database
 - Tested on: 2026-12-24
 - AI was used
 
 > **What this post leaves out**
 >
-> Project names are replaced with numbers and the code is rewritten. Four issues involve other users' data, so I will add their details after the fixed version is deployed.
+> Project names are replaced with numbers and the code is rewritten. Four issues involving other users' data (4-1 to 4-4) are published only after the fix was applied to the live database.
 
 Contents
 
@@ -411,9 +411,80 @@ text.replace(URL_OR_TOKEN, (m) => (m.startsWith("http") ? m : mapping[m] ?? m));
 
 ## Personal project 4: an app that stores data on a server
 
-This app had four access control issues (2 high, 2 medium) and missing browser security headers (low). The cause and the fix for the headers are the same as in 1-5.
+An app for sharing items by link, without logging in. It had no server code of its own: the screen read and wrote a Supabase table directly. Issues 4-1 to 4-4 all came from **row level security (RLS) policies that allowed every row**. I am publishing these details after applying the fix to the live database.
 
-The access control issues involve other users' data, so I will add their causes and code after the fixed version is deployed.
+### 4-1. Anyone can read everyone's data without a link (high)
+
+CWE-863 · fix applied to the live database
+
+**What was wrong.** Only people who received a link were meant to see an item, but the read policy allowed every row. With the public key found in the page's code, anyone could query the whole table. The result included the secret value that identifies each item's owner.
+
+```sql
+create policy "read" on items for select using (true);
+```
+
+**Why it happened.** The ID in the link is a random UUID, so the design assumed that only someone who knew the ID could see the item. The screen always asked for one row by ID, but that condition existed only in the screen's code, not in the policy. Even with RLS turned on, a condition of `true` opens every row.
+
+**How I fixed it.** I removed every policy and permission that gave direct access to the table. A function now takes an ID and returns that one row, without the secret value.
+
+```sql
+revoke all on table items from public, anon, authenticated;
+
+create function get_item(p_id uuid)
+returns table (id uuid, title text, note text)
+language sql stable security definer set search_path = ''
+as $$ select i.id, i.title, i.note from public.items i where i.id = p_id $$;
+```
+
+A `security definer` function runs with its creator's permissions, so keep its columns and conditions narrow and fix its `search_path`.
+
+### 4-2. One request can change everyone's data (high)
+
+CWE-862 · fix applied to the live database
+
+**What was wrong.** The update policy allowed every row as well. Sending a broad condition instead of an ID changed several people's rows at once.
+
+```sql
+create policy "update" on items for update using (true) with check (true);
+```
+
+**Why it happened.** The same reason as 4-1. The screen decided which row to change, and the database did not check.
+
+**How I fixed it.** Removing the table permissions in 4-1 also closed direct updates. Changes now go only through functions, one for each allowed action, as in 4-3 and 4-4.
+
+### 4-3. Someone else can change a value that was already set (medium)
+
+CWE-639 · fix applied to the live database
+
+**What was wrong.** The person who received the link was meant to set a value only once, but a request sent directly could change it again.
+
+**Why it happened.** The "only once" rule existed only on the screen. The input was hidden after the value was set, but the database knew nothing about the rule.
+
+**How I fixed it.** The function changes only rows where the value has not been set. The check and the update are one statement, so only one of two simultaneous requests succeeds.
+
+```sql
+update public.items set note = p_note, submitted_at = now()
+where id = p_id and submitted_at is null;
+```
+
+### 4-4. People other than the owner can change the content and completion status (medium)
+
+CWE-639 · fix applied to the live database
+
+**What was wrong.** Someone who received the link could change the title or mark the item as complete.
+
+**Why it happened.** A secret value identifying the owner was stored but never checked on updates. The policy also did not reflect that different people may change different columns.
+
+**How I fixed it.** An item can be marked complete only when the secret value matches. There is no function for changing the title after creation.
+
+```sql
+update public.items set completed_at = now()
+where id = p_id and owner_token = p_owner_token and completed_at is null;
+```
+
+### 4-5. Missing browser security headers (low)
+
+CWE-693, CWE-1021 · fix not deployed yet. The cause and the fix are the same as in 1-5.
 
 ## Personal project 5: an app that stores data only on the device
 
@@ -422,6 +493,7 @@ No issues were found. It has no server or login, so there is little for someone 
 ## What I learned
 
 - **A value the visitor can change is not proof.** Check payments and permissions against records the server holds. (1-1)
+- **The database does not know the screen's rules.** The database or server has to check who can change which rows and columns. (4-1 to 4-4)
 - **Keep exceptions as narrow as possible.** When adding a rule that skips something, also test the values it must not skip. (3-1, 3-2)
 - **Handle a value again at every place it leaves.** A value that is safe on screen is read differently in a PDF, in Excel or in a URL. (1-2, 1-4, 2-2, 3-5)
 - **Keep checks in one place.** If every caller has to write the check, one will eventually miss it. (1-2, 3-3)
@@ -431,7 +503,7 @@ No issues were found. It has no server or login, so there is little for someone 
 
 ruleproof sends **the same attack to the same place** in the fixed code and compares the results. It says "fixed" only when the attack reached the feature and was blocked. If the app stopped or the attack never got there, it says it cannot tell.
 
-So far I have applied temporary fixes for 7 issues (1-1, 1-2, 1-3, 2-1, 2-2, 2-3 and 2-4) in a copy and confirmed that the same attacks are blocked. The other 13 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
+So far I have fixed 11 issues (1-1 to 1-3, 2-1 to 2-4 and 4-1 to 4-4) in a copy and confirmed that the same attacks are blocked. The fixes for 4-1 to 4-4 are also applied to the live database, where I confirmed that reading the table with the public key is refused. The other 9 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
 
 ## How well does the tool detect issues?
 
@@ -455,9 +527,9 @@ To see how many false alarms it raises, I ran it on Gitea, an app in real-world 
 
 ## Next steps
 
-1. Apply fixes to the original projects, starting with the 6 high-severity issues.
+1. Apply fixes to the original projects, starting with the 4 remaining high-severity issues (1-1, 2-1, 3-1 and 3-2).
 2. Retest with the same attacks.
-3. Add the causes and fixes for the access control issues in personal project 4 once the fix is deployed.
+3. Update this post with the retest results.
 
 ## Use of AI
 
