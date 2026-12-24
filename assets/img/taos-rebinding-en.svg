@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" role="img" aria-label="How DNS rebinding passes the check and reaches an internal service">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#594c53"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#cf2a66"/></marker></defs>
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;fill:#161214;text-anchor:middle}.b{font-weight:600;font-size:15px}.s{font-size:13px;fill:#594c53}.l{text-anchor:start}.r{fill:#cf2a66;font-weight:600}</style>
+<rect width="800" height="520" rx="24" fill="#fff3f7"/>
+<text x="28" y="36" class="b l">The checked address and the connected address differ</text>
+<path d="M130 120L130 496" stroke="#f59dbc" stroke-width="1.5" stroke-dasharray="4 5"/><rect x="30" y="58" width="200" height="62" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="130" y="84" class="b">taOS server</text><text x="130" y="105" class="s">unfurl.py</text>
+<path d="M400 120L400 496" stroke="#f59dbc" stroke-width="1.5" stroke-dasharray="4 5"/><rect x="300" y="58" width="200" height="62" rx="14" fill="#ffb9d0" stroke="#f59dbc" stroke-width="1.5"/><text x="400" y="84" class="b">Attacker DNS</text><text x="400" y="105" class="s">answers for rebind.test</text>
+<path d="M670 120L670 496" stroke="#f59dbc" stroke-width="1.5" stroke-dasharray="4 5"/><rect x="570" y="58" width="200" height="62" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="670" y="84" class="b">Internal service</text><text x="670" y="105" class="s">127.0.0.1:18081</text>
+<path d="M130 164L394 164" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/><text x="265.0" y="155">1. Check: IP of rebind.test?</text>
+<path d="M400 206L136 206" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="5 5"/><text x="265.0" y="197">1.1.1.1 (public)</text>
+<rect x="60" y="226" width="140" height="34" rx="17" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="130" y="248">Check passes</text>
+<path d="M130 304L394 304" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/><text x="265.0" y="295">2. Connect: IP of rebind.test?</text>
+<path d="M400 346L136 346" stroke="#cf2a66" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="5 5"/><text x="265.0" y="337" class="r">127.0.0.1</text>
+<rect x="250" y="378" width="300" height="22" fill="#fff3f7"/>
+<path d="M130 404L664 404" stroke="#cf2a66" stroke-width="1.6" marker-end="url(#r)"/><text x="400.0" y="395" class="r">3. GET / (address not checked)</text>
+<rect x="250" y="430" width="300" height="22" fill="#fff3f7"/>
+<path d="M670 456L136 456" stroke="#cf2a66" stroke-width="1.6" marker-end="url(#r)" stroke-dasharray="5 5"/><text x="400.0" y="447" class="r">&lt;title&gt;INTERNAL-SECRET-123&lt;/title&gt;</text>
+</svg>
