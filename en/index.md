@@ -14,6 +14,10 @@ reports:
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
 tools:
+  - name: sinkscope
+    url: /en/projects/sinkscope/
+    summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then confirms it with a harmless canary. (In progress)
+    tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
   - name: CanaryProof
     url: /en/projects/canaryproof/
     summary: A tool that checks open-source AI agent software for vulnerabilities by actually attacking it in an isolated environment. In development; the code is still private.

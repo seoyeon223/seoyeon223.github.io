@@ -14,6 +14,10 @@ reports:
     url: /reports/krpii-security-assessment/
     summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
 tools:
+  - name: sinkscope
+    url: /projects/sinkscope/
+    summary: AI 에이전트 코드에서 모델이 고른 값이 위험한 함수까지 흘러가는 길을 찾고, 무해한 표식으로 확인하는 도구입니다. (진행 중)
+    tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
   - name: CanaryProof
     url: /projects/canaryproof/
     summary: AI 에이전트용 오픈소스의 취약점을 격리된 환경에서 실제로 공격해 확인하는 도구입니다. 개발 중이며 코드는 아직 비공개입니다.

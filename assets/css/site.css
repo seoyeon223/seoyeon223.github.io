@@ -104,6 +104,10 @@ body::before { content: ""; position: absolute; inset: 0; z-index: -1; backgroun
 .prose th { background: var(--blush); font-weight: 600; }
 .prose th:first-child { border-radius: 16px 0 0 16px; }
 .prose th:last-child { border-radius: 0 16px 16px 0; }
+.prose blockquote { padding: 20px 24px; border-radius: 24px; background: var(--blush); }
+.prose blockquote > * { margin: 0 0 8px; }
+.prose blockquote > :last-child { margin-bottom: 0; }
+.prose blockquote code { background: #fff; }
 #markdown-toc { padding: 24px 28px 24px 48px; border-radius: 28px; background: var(--mist); }
 #markdown-toc ul { margin: 6px 0; }
 
