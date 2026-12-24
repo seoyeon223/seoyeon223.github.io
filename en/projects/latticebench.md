@@ -181,7 +181,7 @@ While writing this report I checked the repository's documentation by running th
 
 For problem 2, the likely reason is that Plonky3's Poseidon2 circuit declares a constraint degree of 7 and so needs a larger blowup. I have not traced the exact point of failure.
 
-The numbers on this page take these problems into account. The repository's README has been corrected to match; the code fixes and the modified code used for the review are not in the repository yet.
+The numbers on this page take these problems into account. Problems 2–5 have been fixed in the repository's code and README. Problem 1 (connections between rows) remains, because it requires redesigning the circuit.
 
 ## Limitations
 
@@ -207,7 +207,7 @@ The numbers on this page take these problems into account. The repository's READ
 ## Next steps
 
 1. Add constraints between rows and public inputs/outputs, then measure again
-2. Call `verify` in every measurement program so results from proofs that fail are never saved
+2. Add proving-time measurements for SWIFFT, Keccak and Poseidon2 to the repository
 3. Compare cell counts using lookups for range checks instead of bit decomposition
 4. Measure the cost of proving many inputs together
 5. Measure the original SWIFFT setup, with 0/1 coefficients and random keys
@@ -221,8 +221,10 @@ cargo test --release --lib                     # unit tests
 cargo bench --bench hash_bench                 # native speed
 cargo run --release --bin air_swifft_unified   # unified circuit and forgery tests
 cargo run --release --bin trace_swifft         # cells, cost breakdown, memory
+cargo run --release --bin mem_prove_keccak     # Keccak memory
+cargo run --release --bin mem_prove_poseidon2  # Poseidon2 memory
 ```
 
-The table under "Proving cost (1 KB, same settings)" comes from changing `log_blowup` to 3 and `cap_height` to 0 in the measurement programs, with `num_hashes = 8` for Keccak and `num_perms = 32` for Poseidon2.
+The table under "Proving cost (1 KB, same settings)" lists peak memory that the commands above reproduce. Proving and verification times came from separate code with the same settings plus timing, which is not in the repository.
 
 *I used AI coding tools while developing this project, and Claude for the review, the re-measurement and the writing of this report.*

@@ -181,7 +181,7 @@ SWIFFT와 Keccak은 더 가벼운 `log_blowup=1`에서도 검증됩니다. 그�
 
 2번은 Plonky3의 Poseidon2 회로가 제약 차수를 7로 알리기 때문에 더 큰 blowup이 필요한 것으로 보입니다. 정확한 실패 지점까지는 추적하지 못했습니다.
 
-이 페이지의 수치는 위 문제를 반영한 값입니다. 저장소의 README는 이 내용에 맞게 고쳤고, 코드 수정과 재점검에 쓴 변형 코드는 아직 반영하지 않았습니다.
+이 페이지의 수치는 위 문제를 반영한 값입니다. 2~5번은 저장소의 코드와 README에서 수정했고, 1번(행 사이의 연결)은 회로를 다시 설계해야 해서 아직 남아 있습니다.
 
 ## 한계
 
@@ -207,7 +207,7 @@ SWIFFT와 Keccak은 더 가벼운 `log_blowup=1`에서도 검증됩니다. 그�
 ## 다음에 할 일
 
 1. 행 사이의 연결 제약과 공개 입출력을 추가하고 비용을 다시 측정
-2. 모든 측정 코드에 `verify`를 넣어 검증되지 않은 증명은 결과로 저장하지 않게 수정
+2. SWIFFT, Keccak, Poseidon2의 증명 시간 측정을 저장소 코드에 추가
 3. 비트 분해 대신 룩업으로 범위를 검사해 셀 수 비교
 4. 여러 입력을 묶었을 때의 비용 측정
 5. 계수가 0 또는 1인 원래 SWIFFT 설정과 무작위 키로 측정
@@ -221,8 +221,10 @@ cargo test --release --lib                     # 단위 테스트
 cargo bench --bench hash_bench                 # 네이티브 속도
 cargo run --release --bin air_swifft_unified   # 통합 회로와 위조 테스트
 cargo run --release --bin trace_swifft         # 셀 수, 비용 분해, 메모리
+cargo run --release --bin mem_prove_keccak     # Keccak 메모리
+cargo run --release --bin mem_prove_poseidon2  # Poseidon2 메모리
 ```
 
-"증명 비용 (1KB, 같은 설정)" 표는 측정 코드의 `log_blowup`을 3, `cap_height`를 0으로 바꾸고, Keccak은 `num_hashes = 8`, Poseidon2는 `num_perms = 32`로 맞춰 얻은 값입니다.
+"증명 비용 (1KB, 같은 설정)" 표의 최대 메모리는 위 명령으로 재현할 수 있습니다. 증명 시간과 검증 시간은 같은 설정에 시간 측정을 추가한 별도 코드로 쟀고, 이 코드는 저장소에 없습니다.
 
 *이 프로젝트는 개발 과정에서 AI 코딩 도구를 사용했습니다. 레포트의 재점검, 재측정과 글 작성에는 Claude를 사용했습니다.*
