@@ -14,8 +14,8 @@ reports:
     url: /reports/krpii-security-assessment/
     summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
 tools:
-  - name: AgentScope
-    url: /projects/agentscope/
+  - name: CanaryProof
+    url: /projects/canaryproof/
     summary: AI 에이전트용 오픈소스의 취약점을 격리된 환경에서 실제로 공격해 확인하는 도구입니다. 개발 중이며 코드는 아직 비공개입니다.
     tags: [진행 중, Python, Semgrep, Docker, MCP]
   - name: KrPII Gateway

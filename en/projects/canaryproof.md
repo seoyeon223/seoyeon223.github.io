@@ -1,8 +1,8 @@
 ---
 layout: page
-title: AgentScope
-permalink: /en/projects/agentscope/
-alt_url: /projects/agentscope/
+title: CanaryProof
+permalink: /en/projects/canaryproof/
+alt_url: /projects/canaryproof/
 ---
 
 A tool that looks for vulnerabilities in open-source Python software for AI agents. It picks out suspicious code, then **actually attacks it** inside an isolated Docker environment and keeps only what succeeded.
@@ -20,8 +20,6 @@ A tool that looks for vulnerabilities in open-source Python software for AI agen
 - I reproduced 4 published vulnerabilities with real attacks on the versions before the fix. For 3 of them I also confirmed that the same attacks are blocked in the fixed version.
 - Of 20 vulnerabilities not looked at while writing the rules, code analysis alone found 3 (15%). That is far below the 50% target.
 - A successful attack is not always a vulnerability. Of 54 successful attacks from calling tool functions directly, 12 remained as candidates after review.
-
-This project is not related to the open-source agent framework of the same name.
 
 Contents
 
@@ -74,7 +72,7 @@ This tool uses static analysis to narrow down where to look and dynamic verifica
 
 ## Architecture
 
-![The flow: find entry points in a package, run it in one of three ways depending on its type, attack it in a Docker sandbox, judge success by markers, then have a person review it]({{ '/assets/img/agentscope-flow-en.svg' | relative_url }})
+![The flow: find entry points in a package, run it in one of three ways depending on its type, attack it in a Docker sandbox, judge success by markers, then have a person review it]({{ '/assets/img/canaryproof-flow-en.svg' | relative_url }})
 
 Targets come in different forms, so there are three ways to run them.
 
@@ -88,7 +86,7 @@ Targets come in different forms, so there are three ways to run them.
 
 ### 1) Only markers decide success
 
-Counting a suspicious-looking response as success creates false positives. So the tool prepares markers that appear only when an attack works. A rule that decides success this way is called an oracle.
+Counting a suspicious-looking response as success creates false positives. So the tool prepares markers that appear only when an attack works. A rule that decides success this way is called an oracle. A marker planted in advance is also called a canary, which is where the name CanaryProof comes from.
 
 | Type | Evidence that counts as success |
 |---|---|
