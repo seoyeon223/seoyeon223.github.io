@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="298" viewBox="0 0 800 298" role="img" aria-label="What the 1,572,864 SWIFFT trace cells hold (1 KB input)">
-<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;fill:#3b2a4a}.t{font-size:17px;font-weight:600}.v{font-weight:600}</style>
-<rect width="800" height="298" rx="24" fill="#f7f2fe"/><text x="24" y="36" class="t">What the 1,572,864 SWIFFT trace cells hold (1 KB input)</text>
-<path d="M250 58V284" stroke="#cdbbf4"/>
-<text x="238" y="84" text-anchor="end">Bit decomposition</text><path d="M250 68h386.0q4 0 4 4v14q0 4 -4 4h-386.0z" fill="#a3336a"/><text x="650.0" y="84" class="v">604,928 (38.5%)</text>
-<text x="238" y="128" text-anchor="end">Power-of-two row padding</text><path d="M250 112h305.0q4 0 4 4v14q0 4 -4 4h-305.0z" fill="#a3336a"/><text x="569.0" y="128" class="v">479,232 (30.5%)</text>
-<text x="238" y="172" text-anchor="end">Columns a gate leaves unused</text><path d="M250 156h146.2q4 0 4 4v14q0 4 -4 4h-146.2z" fill="#a3336a"/><text x="410.2" y="172" class="v">232,960 (14.8%)</text>
-<text x="238" y="216" text-anchor="end">Values the arithmetic needs</text><path d="M250 200h116.8q4 0 4 4v14q0 4 -4 4h-116.8z" fill="#a3336a"/><text x="380.8" y="216" class="v">187,392 (11.9%)</text>
-<text x="238" y="260" text-anchor="end">Selectors</text><path d="M250 244h40.1q4 0 4 4v14q0 4 -4 4h-40.1z" fill="#a3336a"/><text x="304.1" y="260" class="v">68,352 (4.3%)</text>
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;fill:#161214}.t{font-size:17px;font-weight:600}.v{font-weight:600}</style>
+<rect width="800" height="298" rx="24" fill="#fff3f7"/><text x="24" y="36" class="t">What the 1,572,864 SWIFFT trace cells hold (1 KB input)</text>
+<path d="M250 58V284" stroke="#f59dbc"/>
+<text x="238" y="84" text-anchor="end">Bit decomposition</text><path d="M250 68h386.0q4 0 4 4v14q0 4 -4 4h-386.0z" fill="#cf2a66"/><text x="650.0" y="84" class="v">604,928 (38.5%)</text>
+<text x="238" y="128" text-anchor="end">Power-of-two row padding</text><path d="M250 112h305.0q4 0 4 4v14q0 4 -4 4h-305.0z" fill="#cf2a66"/><text x="569.0" y="128" class="v">479,232 (30.5%)</text>
+<text x="238" y="172" text-anchor="end">Columns a gate leaves unused</text><path d="M250 156h146.2q4 0 4 4v14q0 4 -4 4h-146.2z" fill="#cf2a66"/><text x="410.2" y="172" class="v">232,960 (14.8%)</text>
+<text x="238" y="216" text-anchor="end">Values the arithmetic needs</text><path d="M250 200h116.8q4 0 4 4v14q0 4 -4 4h-116.8z" fill="#cf2a66"/><text x="380.8" y="216" class="v">187,392 (11.9%)</text>
+<text x="238" y="260" text-anchor="end">Selectors</text><path d="M250 244h40.1q4 0 4 4v14q0 4 -4 4h-40.1z" fill="#cf2a66"/><text x="304.1" y="260" class="v">68,352 (4.3%)</text>
 </svg>

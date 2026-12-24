@@ -10,7 +10,7 @@ layout: default
       {{ site.github_username }}
     </a>
   </section>
-  <section class="tile lavender writeups" id="write-ups">
+  <section class="tile black writeups" id="write-ups">
     <h2>Write-ups</h2>
     <p>{{ page.writeups_intro }}</p>
     <div class="posts">
@@ -23,18 +23,7 @@ layout: default
       {%- endfor %}
     </div>
   </section>
-  <section class="tile tools">
-    <h2>Tools &amp; Programs</h2>
-    {%- for tool in page.tools %}
-    <article>
-      <h3>{{ tool.name }}</h3>
-      <p>{{ tool.summary }}</p>
-      <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
-      <a class="button" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
-    </article>
-    {%- endfor %}
-  </section>
-  <section class="tile lilac reports">
+  <section class="tile pink reports">
     <h2>Security Reports</h2>
     {%- if page.reports and page.reports.size > 0 %}
     <div class="posts">
@@ -48,5 +37,18 @@ layout: default
     {%- else %}
     <p>{{ page.reports_status }}</p>
     {%- endif %}
+  </section>
+  <section class="tile tools">
+    <h2>Tools &amp; Programs</h2>
+    <div class="projects">
+    {%- for tool in page.tools %}
+    <article>
+      <h3>{{ tool.name }}</h3>
+      <p>{{ tool.summary }}</p>
+      <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+      <a class="button" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
+    </article>
+    {%- endfor %}
+    </div>
   </section>
 </div>
