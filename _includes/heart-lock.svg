@@ -1,7 +1,0 @@
-<svg viewBox="0 0 300 300" role="img" aria-label="{% if page.lang == 'en' %}Heart-shaped padlock{% else %}하트 모양 자물쇠{% endif %}">
-<path d="M98 130 V84 C98 14 202 14 202 84 V130" fill="none" stroke="#a88ddf" stroke-width="24" stroke-linecap="round"></path>
-<path d="M150 286 C10 196 22 92 96 92 C124 92 142 108 150 124 C158 108 176 92 204 92 C278 92 290 196 150 286Z" fill="#f08bb0"></path>
-<path d="M150 272 C16 186 28 92 96 92 C124 92 142 108 150 124 C158 108 176 92 204 92 C272 92 284 186 150 272Z" fill="#f9a8c4"></path>
-<path d="M62 150 C62 126 78 114 96 114" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"></path>
-<circle cx="150" cy="174" r="17" fill="#6b4a8f"></circle><path d="M142 180 H158 L164 220 H136Z" fill="#6b4a8f"></path>
-</svg>
