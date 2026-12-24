@@ -7,7 +7,7 @@ alt_url: /projects/canaryproof/
 
 A tool that looks for vulnerabilities in open-source Python software for AI agents. It picks out suspicious code, then **actually attacks it** inside an isolated Docker environment and keeps only what succeeded.
 
-> **This project is in progress.** It started in December 2026, and the numbers below are as of December 23, 2026. The code is not public yet. So far the tool has led to 0 submitted reports and 0 CVEs.
+> **This project is in progress.** It started in December 2026, and the numbers below are as of December 23, 2026. The code is not public yet. So far I have reported 2 vulnerabilities found with this tool (as of December 24) and received no CVEs.
 
 | Period | Dec 2026 – ongoing |
 | Type | Personal project, code not public |
@@ -230,7 +230,7 @@ I dropped the low-impact candidates from these runs and am preparing to report t
 
 Right now, finding out whether issues found by the tool are accepted as real comes before new features.
 
-1. **First report**: check whether the candidates are already known and still reproduce in the latest versions, then report them privately.
+1. **More reports**: check whether the remaining candidates are already known and still reproduce in the latest versions, then report them privately.
 2. **More targets**: check more mid-size platforms and reduce the number of servers that do not start automatically.
 3. **Fewer blind spots**: add attacks that chain several requests, HTTP header input and DNS rebinding.
 4. **Better measurement**: measure confirmation accuracy on new data, and rerun the score automatically whenever a rule changes.
@@ -242,7 +242,7 @@ Right now, finding out whether issues found by the tool are accepted as real com
 |---|---|---|---|
 | Published vulnerabilities found again and confirmed | 15% (3/20) | 50% | 70% |
 | Confirmed results that are real vulnerabilities | Not formally measured | 80% | 90% |
-| Reports | 0 | 1 | 3 |
+| Reports | 2 | 1 | 3 |
 
 ## Disclosure policy
 
