@@ -1,0 +1,37 @@
+---
+layout: default
+---
+<div class="tiles">
+  <section class="tile intro">
+    <h1>Seoyeon Park</h1>
+    {{ content }}
+  </section>
+  <section class="tile lavender writeups" id="write-ups">
+    <h2>Write-ups</h2>
+    <p>{{ page.writeups_intro }}</p>
+    <div class="posts">
+      {%- assign posts = site.posts | where: "lang", page.lang %}
+      {%- for post in posts %}
+      <a class="post-link" href="{{ post.url | relative_url }}">
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time>
+        <strong>{{ post.title | escape }}</strong>
+      </a>
+      {%- endfor %}
+    </div>
+  </section>
+  <section class="tile tools">
+    <h2>Tools &amp; Programs</h2>
+    {%- for tool in page.tools %}
+    <article>
+      <h3>{{ tool.name }}</h3>
+      <p>{{ tool.summary }}</p>
+      <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+      <a class="button" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
+    </article>
+    {%- endfor %}
+  </section>
+  <section class="tile lilac reports">
+    <h2>Security Reports</h2>
+    <p>{{ page.reports_status }}</p>
+  </section>
+</div>

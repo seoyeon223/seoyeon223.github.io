@@ -1,0 +1,37 @@
+{%- assign en = false -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- endif -%}
+{%- assign home = "/" -%}{%- if en -%}{%- assign home = "/en/" -%}{%- endif -%}
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'ko' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- seo -%}
+  {%- feed_meta -%}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Jua&display=swap">
+  <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#main">{% if en %}Skip to content{% else %}본문으로 바로가기{% endif %}</a>
+  <header class="site-header wrap">
+    <a class="brand" href="{{ home | relative_url }}">Seoyeon Park</a>
+    <nav aria-label="{% if en %}Main menu{% else %}주요 메뉴{% endif %}">
+      <a href="{{ home | relative_url }}#write-ups">Write-ups</a>
+      <a href="{{ home | append: 'projects/krpii/' | relative_url }}">KrPII Gateway</a>
+      {%- if page.alt_url %}
+      <a href="{{ page.alt_url | relative_url }}" {% if en %}lang="ko" hreflang="ko">한국어{% else %}lang="en" hreflang="en">English{% endif %}</a>
+      {%- endif %}
+    </nav>
+  </header>
+  <main id="main" class="wrap">
+{{ content }}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span class="brand">{{ site.title | escape }}</span>
+      <a href="https://github.com/{{ site.github_username }}">GitHub @{{ site.github_username }}</a>
+    </div>
+  </footer>
+</body>
+</html>
