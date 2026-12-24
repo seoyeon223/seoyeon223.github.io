@@ -7,6 +7,9 @@ writeups_intro: 찾은 문제와 재현, 수정 과정을 정리합니다.
 more_label: 자세히 보기
 reports_status: 준비 중
 reports:
+  - title: AI에게 맡겨 만든 쇼핑몰과 챗봇, 몽글샵 모의해킹 보고서
+    url: /reports/mongle-shop-security-assessment/
+    summary: 보안 요구 없이 LLM으로만 만든 서비스에서 재현한 취약점 18건, 찾은 방법, LLM으로만 개발하면 위험한 이유
   - title: KrPII Gateway 보안 진단 보고서
     url: /reports/krpii-security-assessment/
     summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험

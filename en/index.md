@@ -7,6 +7,9 @@ writeups_intro: Issues I found, how I reproduced them, and how they were fixed.
 more_label: Read more
 reports_status: Coming soon
 reports:
+  - title: "Mongle Shop: Penetration Test Report on an AI-Built Store and Chatbot"
+    url: /en/reports/mongle-shop-security-assessment/
+    summary: 18 vulnerabilities reproduced in a service built by an LLM with no security requirements, how I found them, and why developing with an LLM alone is risky
   - title: KrPII Gateway Security Assessment Report
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
