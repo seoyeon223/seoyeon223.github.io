@@ -55,10 +55,10 @@ main { padding-block: 8px 48px; }
 .tiles .intro { grid-column: 1 / -1; padding-block: clamp(36px, 6vw, 72px); }
 .intro h1 { font-size: clamp(44px, 6.4vw, 80px); line-height: 1.1; }
 .intro p { max-width: 540px; font-size: 18px; }
-.tiles .writeups { grid-column: span 8; }
-.tiles .tools { grid-column: span 12; }
-.tiles .reports { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; justify-content: space-between; }
-.reports .posts { flex: 1 1 420px; margin-top: 0; }
+.tiles .writeups { grid-column: 1 / span 8; grid-row: 2; }
+.tiles .tools { grid-column: 9 / -1; grid-row: 2 / span 2; }
+.tiles .reports { grid-column: 1 / span 8; grid-row: 3; }
+.reports .posts { margin-top: 0; }
 .post-link span { color: var(--soft); }
 .posts { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .post-link { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; border-radius: 24px; background: #fff; color: var(--ink); text-decoration: none; }
@@ -74,15 +74,9 @@ main { padding-block: 8px 48px; }
 .github { display: inline-flex; align-items: center; align-self: flex-start; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0 24px 0 18px; border-radius: 999px; background: var(--ink); color: #fff; font-family: var(--round); font-size: 19px; text-decoration: none; }
 .github:hover { background: var(--rose); color: #fff; }
 
-/* Soft pink leopard print: faint behind the page, clearer at the edge of the name and title tiles */
+/* Soft pink leopard print: only behind the page, never inside a tile */
 body { position: relative; isolation: isolate; }
-body::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../img/leopard.svg") 0 0 / 360px; opacity: 0.17; }
-.intro, .title { position: relative; isolation: isolate; overflow: hidden; }
-.intro::after, .title::after { content: ""; position: absolute; inset: 0 0 0 auto; z-index: -1; width: 50%; background: url("../img/leopard.svg") 100% 0 / 320px; opacity: 0.6; -webkit-mask-image: linear-gradient(to left, #000 45%, transparent); mask-image: linear-gradient(to left, #000 45%, transparent); }
-.title::after { width: 34%; opacity: 0.4; }
-.lavender.title::after { display: none; }
-.writeups { position: relative; isolation: isolate; overflow: hidden; }
-.writeups::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 45%; background: url("../img/leopard.svg") 0 100% / 320px; opacity: 0.45; -webkit-mask-image: linear-gradient(to top, #000 30%, transparent); mask-image: linear-gradient(to top, #000 30%, transparent); }
+body::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../img/leopard.svg") 0 0 / 360px; opacity: 0.2; }
 
 /* Project pages and write-ups */
 .title { margin-bottom: 20px; }
@@ -112,10 +106,7 @@ body::before { content: ""; position: absolute; inset: 0; z-index: -1; backgroun
 
 @media (max-width: 800px) {
   .tiles { grid-template-columns: minmax(0, 1fr); }
-  .tiles .tile { grid-column: 1; }
-  .tiles .intro { padding-top: 136px; }
-  .intro::after { inset: 0 0 auto; width: 100%; height: 128px; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
-  .title::after, .writeups::after { display: none; }
+  .tiles .tile { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 600px) {
   .wrap { padding-inline: 16px; }
