@@ -1,0 +1,44 @@
+title: Seoyeon Park · AI Security
+description: >-
+  AI·LLM 애플리케이션 모의해킹과 보안 컨설팅을 공부하며 남기는 기록.
+  Write-ups, tools and security reports on AI/LLM application security.
+url: "https://seoyeon223.github.io"
+baseurl: ""
+lang: ko
+
+author:
+  name: Seoyeon Park
+
+github_username: seoyeon223
+
+theme: minima
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+
+# 상단 메뉴에 보일 페이지 (순서대로)
+header_pages:
+  - projects/krpii.md
+  - en/index.md
+
+minima:
+  social_links:
+    github: seoyeon223
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+  - scope:
+      path: ""
+    values:
+      lang: ko
+  - scope:
+      path: "en"
+    values:
+      lang: en
+
+exclude:
+  - README.md
