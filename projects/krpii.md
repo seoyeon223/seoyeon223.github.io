@@ -8,7 +8,8 @@ alt_url: /en/projects/krpii/
 LLM API 앞에 두는 프록시입니다. 프롬프트에 든 한국 개인정보를 `${RRN_001}` 같은 토큰으로 바꿔서 보내고, 응답에 나온 토큰을 원래 값으로 되돌립니다. 기존 OpenAI/Anthropic SDK에서 `base_url`만 바꾸면 그대로 쓸 수 있습니다.
 
 - GitHub: [seoyeon223/krpii](https://github.com/seoyeon223/krpii)
-- 보안 점검 기록: [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md)
+- 보안 진단 보고서: [KrPII Gateway 보안 진단 보고서]({{ '/reports/krpii-security-assessment/' | relative_url }})
+- 보안 점검 기록(원본): [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md)
 - 벤치마크: [benchmark/](https://github.com/seoyeon223/krpii/tree/main/benchmark)
 
 ![프롬프트의 주민번호·전화번호·카드번호가 토큰으로 바뀌어 LLM에 전달되고, 응답에서 원래 값으로 복원되는 터미널 데모]({{ '/assets/img/krpii-demo.svg' | relative_url }})
@@ -145,7 +146,7 @@ Workers는 메모리 128MB 제한이 있고 Python·PyTorch를 실행할 수 없
 
 ### Stage 3를 삭제한 이유
 
-처음 버전에는 Stage 1, 2가 놓친 개인정보를 외부 LLM에 물어서 찾는 단계가 있었습니다. 개인정보를 찾으려고 원문을 외부 LLM에 보내는 것 자체가 막으려던 전송이라서 삭제했습니다.
+처음 버전 문서에는 Stage 1, 2가 놓친 개인정보를 외부 LLM에 물어서 찾는 단계가 설계돼 있었습니다(코드는 미구현). 개인정보를 찾으려고 원문을 외부 LLM에 보내는 것 자체가 막으려던 전송이라서 삭제했습니다.
 
 ## 마스킹과 복원
 
@@ -191,14 +192,14 @@ Anthropic 형식은 처음에 완성본만 보내서 공식 SDK가 빈 답을 �
 | 2 | 같은 값이 다른 위치에 다시 나오면 탐지가 빠짐 (2건, 퍼징으로 발견) | 일부 개인정보가 가려지지 않음 → 값 전파 추가 | LLM02 |
 | 3 | `tool_result`, 도구 인자, `metadata` 필드를 검사하지 않음 | 도구 호출 결과에 든 개인정보가 그대로 전송됨 → 본문 전체 검사 | LLM02 |
 | 4 | NER 서버와 JS가 문자 위치를 다른 단위로 셈 | 이모지 뒤에 오는 이름 일부가 가려지지 않음 → 위치 변환과 검증 | LLM02 |
-| 5 | 탐지 보조 단계에서 원문을 외부 LLM에 보냄 | 탐지 과정 자체가 외부 전송이 됨 → 단계 삭제 | LLM02 |
+| 5 | 원문을 외부 LLM에 보내 탐지하는 단계(Stage 3)가 설계에 있었고, NER 서버에는 번호까지 원문 그대로 보냄 | 탐지 과정 자체가 외부 전송이 됨 → Stage 3 삭제, 번호를 지운 뒤 NER로 전송 | LLM02 |
 | 6 | 의존성 취약점(npm 17건, Rust 3건), 모델·의존성 버전 미고정 | 버전 업데이트, 해시·커밋 고정 | LLM03 |
 | 7 | 공개 데모 키 횟수 제한 없음, 일일 예산 설정이 적용되지 않음 | IP 단위 제한, 예산 적용 | LLM10 |
 | 8 | Anthropic 스트리밍 응답 형식 오류 | 개인정보가 있는 요청에서 빈 응답 → 형식 수정 | - |
 
 이 밖에 처음 버전에서는 탐지 엔진이 모든 호출에서 패닉했고, CI에 `continue-on-error: true`가 걸려 있어 테스트가 실패해도 통과로 표시됐습니다. NER Docker 이미지는 패키지 경로 문제로 시작되지 않았습니다. 지금은 CI에서 이미지를 실제로 띄워 인증과 이름 탐지까지 확인합니다.
 
-1번은 따로 정리했습니다: [Write-up: 프롬프트 인젝션으로 다른 테넌트의 주민번호가 복원되던 문제]({{ '/writeups/krpii-cross-tenant-token-restore/' | relative_url }})
+8건 전체의 재현·조치·검증은 [보안 진단 보고서]({{ '/reports/krpii-security-assessment/' | relative_url }})에, 1번의 자세한 과정은 [Write-up]({{ '/writeups/krpii-cross-tenant-token-restore/' | relative_url }})에 정리했습니다.
 
 ## 테스트
 

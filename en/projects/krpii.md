@@ -8,7 +8,8 @@ alt_url: /projects/krpii/
 A proxy that sits in front of LLM APIs. It replaces Korean personal data in a prompt with tokens such as `${RRN_001}` and puts the original values back into the response. Existing OpenAI/Anthropic SDKs work by changing only `base_url`.
 
 - GitHub: [seoyeon223/krpii](https://github.com/seoyeon223/krpii)
-- Security review notes: [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md) (Korean)
+- Security assessment report: [KrPII Gateway Security Assessment Report]({{ '/en/reports/krpii-security-assessment/' | relative_url }})
+- Original review notes: [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md) (Korean)
 - Benchmark: [benchmark/](https://github.com/seoyeon223/krpii/tree/main/benchmark)
 
 ![Terminal demo: resident registration, phone and card numbers in a prompt are replaced with tokens before reaching the LLM, then restored in the response]({{ '/assets/img/krpii-demo.svg' | relative_url }})
@@ -145,7 +146,7 @@ Workers have a 128 MB memory limit and cannot run Python or PyTorch, so NER runs
 
 ### Why Stage 3 was removed
 
-The first version had a stage that asked an external LLM to find PII the other stages missed. Sending raw text to an external LLM in order to find PII is exactly the transfer the tool is meant to prevent, so it was removed.
+The first version's documentation described a stage that would ask an external LLM to find PII the other stages missed (the code was an unimplemented stub). Sending raw text to an external LLM in order to find PII is exactly the transfer the tool is meant to prevent, so it was removed.
 
 ## Masking and restoration
 
@@ -191,14 +192,14 @@ For Anthropic, the first version sent only the completed message, and the offici
 | 2 | A value was missed when it appeared again elsewhere (2 cases, found by fuzzing) | Some PII left unmasked → value propagation added | LLM02 |
 | 3 | `tool_result`, tool arguments and `metadata` were not scanned | PII in tool results sent as is → whole-body scan | LLM02 |
 | 4 | The NER server and JS counted offsets in different units | Part of a name after an emoji left unmasked → conversion and check | LLM02 |
-| 5 | A detection fallback sent raw text to an external LLM | Detection itself sent data out → stage removed | LLM02 |
+| 5 | The design included a stage (Stage 3) that sent raw text to an external LLM for detection, and the NER server received full text including numbers | Detection itself sends data out → Stage 3 removed; numbers blanked before NER | LLM02 |
 | 6 | Vulnerable dependencies (17 npm, 3 Rust); unpinned model and dependencies | Updated; pinned by hash and commit | LLM03 |
 | 7 | No rate limit on the public demo key; daily budget not enforced | Per-IP limit; budget enforced | LLM10 |
 | 8 | Malformed Anthropic streaming response | Empty answers for requests with PII → format fixed | - |
 
 In addition, in the first version the detection engine panicked on every call, and CI had `continue-on-error: true`, so failing tests showed as passing. The NER Docker image did not start because of a package path problem. CI now starts the image and checks authentication and name detection.
 
-Issue 1 is written up separately: [Write-up: Another tenant's resident registration number restored through prompt injection]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }})
+Reproduction, remediation and verification for all 8 are in the [security assessment report]({{ '/en/reports/krpii-security-assessment/' | relative_url }}); issue 1 is described in detail in the [write-up]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }}).
 
 ## Tests
 

@@ -6,6 +6,10 @@ alt_url: /en/
 writeups_intro: 찾은 문제와 재현, 수정 과정을 정리합니다.
 more_label: 자세히 보기
 reports_status: 준비 중
+reports:
+  - title: KrPII Gateway 보안 진단 보고서
+    url: /reports/krpii-security-assessment/
+    summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
 tools:
   - name: KrPII Gateway
     url: /projects/krpii/

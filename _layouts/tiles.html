@@ -32,6 +32,17 @@ layout: default
   </section>
   <section class="tile lilac reports">
     <h2>Security Reports</h2>
+    {%- if page.reports and page.reports.size > 0 %}
+    <div class="posts">
+      {%- for report in page.reports %}
+      <a class="post-link" href="{{ report.url | relative_url }}">
+        <strong>{{ report.title | escape }}</strong>
+        <span>{{ report.summary | escape }}</span>
+      </a>
+      {%- endfor %}
+    </div>
+    {%- else %}
     <p>{{ page.reports_status }}</p>
+    {%- endif %}
   </section>
 </div>

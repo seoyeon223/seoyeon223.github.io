@@ -58,6 +58,8 @@ main { padding-block: 8px 48px; }
 .tiles .writeups { grid-column: span 8; }
 .tiles .tools { grid-column: span 12; }
 .tiles .reports { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; justify-content: space-between; }
+.reports .posts { flex: 1 1 420px; margin-top: 0; }
+.post-link span { color: var(--soft); }
 .posts { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
 .post-link { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; border-radius: 24px; background: #fff; color: var(--ink); text-decoration: none; }
 .post-link time { color: var(--soft); }

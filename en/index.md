@@ -6,6 +6,10 @@ alt_url: /
 writeups_intro: Issues I found, how I reproduced them, and how they were fixed.
 more_label: Read more
 reports_status: Coming soon
+reports:
+  - title: KrPII Gateway Security Assessment Report
+    url: /en/reports/krpii-security-assessment/
+    summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
 tools:
   - name: KrPII Gateway
     url: /en/projects/krpii/
