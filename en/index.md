@@ -14,6 +14,10 @@ reports:
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
 tools:
+  - name: sinkscope
+    url: /en/projects/sinkscope/
+    summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then confirms it with a harmless canary. (In progress)
+    tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
   - name: KrPII Gateway
     url: /en/projects/krpii/
     summary: A proxy that masks Korean personal data before a prompt reaches an LLM API and restores it in the response. I fixed 8 issues found while reviewing it.

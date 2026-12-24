@@ -14,6 +14,10 @@ reports:
     url: /reports/krpii-security-assessment/
     summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
 tools:
+  - name: sinkscope
+    url: /projects/sinkscope/
+    summary: AI 에이전트 코드에서 모델이 고른 값이 위험한 함수까지 흘러가는 길을 찾고, 무해한 표식으로 확인하는 도구입니다. (진행 중)
+    tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
   - name: KrPII Gateway
     url: /projects/krpii/
     summary: LLM API 앞단에서 한국 개인정보를 마스킹하고 응답에서 복원하는 프록시입니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
