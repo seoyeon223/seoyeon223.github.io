@@ -3,6 +3,15 @@ layout: tiles
 title: English
 permalink: /en/
 alt_url: /
+description: I find and prove vulnerabilities in web apps and AI agents, and deliver them as reports teams can act on.
+email_label: Send email
+highlights_label: Highlights
+highlights:
+  - title: 6 vulnerabilities reported, 1 patched
+  - title: taOS SSRF
+    detail: GHSA-24p3-9rhr-5qmg · CVE requested
+    url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
+  - title: 3-month developer internship at an AI Box company
 writeups_intro: Issues I found, how I reproduced them, and how they were fixed.
 more_label: Read more
 reports_status: Coming soon
@@ -32,5 +41,6 @@ tools:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-I am studying penetration testing and security consulting for AI/LLM applications.
-This site records how I reviewed and fixed services that use LLMs.
+I find and prove vulnerabilities in web apps and AI agents, and deliver them as reports teams can act on.
+
+Double major in Security and Artificial Intelligence

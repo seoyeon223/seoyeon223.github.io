@@ -3,6 +3,15 @@ layout: tiles
 title: Home
 permalink: /
 alt_url: /en/
+description: 웹과 AI 에이전트의 취약점을 찾아 증명하고, 고칠 수 있는 보고서로 전달합니다.
+email_label: 이메일 보내기
+highlights_label: 주요 실적
+highlights:
+  - title: 취약점 6건 제보, 1건 패치 완료
+  - title: taOS SSRF
+    detail: GHSA-24p3-9rhr-5qmg · CVE 요청 중
+    url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
+  - title: AI Box 회사 개발 인턴 3개월
 writeups_intro: 찾은 문제와 재현, 수정 과정을 정리합니다.
 more_label: 자세히 보기
 reports_status: 준비 중
@@ -32,5 +41,6 @@ tools:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-AI·LLM 애플리케이션 모의해킹과 보안 컨설팅을 공부하고 있습니다.
-LLM을 사용하는 서비스를 점검하고 고친 과정을 기록합니다.
+웹과 AI 에이전트의 취약점을 찾아 증명하고, 고칠 수 있는 보고서로 전달합니다.
+
+보안·인공지능 복수전공
