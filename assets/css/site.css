@@ -53,7 +53,8 @@ main { padding-block: 8px 48px; }
 .tiles h2 { font-size: 26px; }
 .tiles h3 { margin-top: 8px; font-size: clamp(32px, 4vw, 40px); line-height: 1.2; color: var(--rose); }
 .tiles .intro { grid-column: 1 / -1; padding-block: clamp(36px, 6vw, 72px); }
-.intro h1 { font-size: clamp(44px, 6.4vw, 80px); line-height: 1.1; }
+.intro h1 { position: relative; font-size: clamp(44px, 6.4vw, 80px); line-height: 1.1; }
+.ribbon { position: absolute; left: -0.42em; top: -0.63em; width: 1.05em; height: auto; transform: rotate(-16deg); }
 .intro p { max-width: 540px; font-size: 18px; }
 .tiles .writeups { grid-column: 1 / span 8; grid-row: 2; }
 .tiles .tools { grid-column: 9 / -1; grid-row: 2 / span 2; }
