@@ -8,7 +8,7 @@ alt_url: /writeups/ruleproof-auditing-my-own-projects/
 - Targets: five projects I built myself
 - Tool: ruleproof (my own testing tool; the code is private)
 - Result: 20 issues confirmed by attack (6 high, 9 medium, 5 low)
-- Status: 11 confirmed blocked in a fixed copy, and 4 of those fixed in the live database
+- Status: 11 confirmed blocked in a fixed copy, and all 5 issues in personal project 4 fixed in the live service
 - Tested on: 2026-12-24
 - AI was used
 
@@ -484,7 +484,7 @@ where id = p_id and owner_token = p_owner_token and completed_at is null;
 
 ### 4-5. Missing browser security headers (low)
 
-CWE-693, CWE-1021 · fix not deployed yet. The cause and the fix are the same as in 1-5.
+CWE-693, CWE-1021 · fix deployed to the live site. The cause and the fix are the same as in 1-5.
 
 ## Personal project 5: an app that stores data only on the device
 
@@ -503,7 +503,7 @@ No issues were found. It has no server or login, so there is little for someone 
 
 ruleproof sends **the same attack to the same place** in the fixed code and compares the results. It says "fixed" only when the attack reached the feature and was blocked. If the app stopped or the attack never got there, it says it cannot tell.
 
-So far I have fixed 11 issues (1-1 to 1-3, 2-1 to 2-4 and 4-1 to 4-4) in a copy and confirmed that the same attacks are blocked. The fixes for 4-1 to 4-4 are also applied to the live database, where I confirmed that reading the table with the public key is refused. The other 9 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
+So far I have fixed 11 issues (1-1 to 1-3, 2-1 to 2-4 and 4-1 to 4-4) in a copy and confirmed that the same attacks are blocked. The fixes for 4-1 to 4-4 are also applied to the live database, where I confirmed that reading the table with the public key is refused. The fix for 4-5 is deployed, and I confirmed that the live site sends the headers. The other 8 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
 
 ## How well does the tool detect issues?
 
