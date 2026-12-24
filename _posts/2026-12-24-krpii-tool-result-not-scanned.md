@@ -8,6 +8,7 @@ alt_url: /en/writeups/krpii-tool-result-not-scanned/
 - 대상: [KrPII Gateway](https://github.com/seoyeon223/krpii) v0.2.0 (직접 만든 프로젝트)
 - 관련 항목: OWASP LLM02 Sensitive Information Disclosure
 - 상태: 수정 완료
+- AI를 이용함
 - 진단 보고서 항목: [KRPII-03]({{ '/reports/krpii-security-assessment/' | relative_url }}#krpii-03)
 
 ## 개요
@@ -136,5 +137,3 @@ messages: [
 ## 정리
 
 원인은 검사할 필드를 허용 목록으로 고른 것이었습니다. 에이전트형 사용에서는 개인정보가 사용자 문장보다 도구 결과에 더 많이 실리는데, 그 경로가 목록에 없었습니다. 본문 전체를 기본으로 검사하고 예외(프로토콜 키, 바이너리)만 건너뛰는 방식으로 바꿨습니다.
-
-*이 프로젝트의 코드는 주로 Claude로 작성했고, 점검 방향을 정하고 재현 테스트로 확인하는 일은 제가 했습니다.*

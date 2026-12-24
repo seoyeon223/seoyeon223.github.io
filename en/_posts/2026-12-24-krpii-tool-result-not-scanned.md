@@ -8,6 +8,7 @@ alt_url: /writeups/krpii-tool-result-not-scanned/
 - Target: [KrPII Gateway](https://github.com/seoyeon223/krpii) v0.2.0 (my own project)
 - Related: OWASP LLM02 Sensitive Information Disclosure
 - Status: fixed
+- AI was used
 - Assessment report item: [KRPII-03]({{ '/en/reports/krpii-security-assessment/' | relative_url }}#krpii-03)
 
 ## Overview
@@ -136,5 +137,3 @@ A property-based test (fast-check) was also added: it places personal data at ra
 ## Summary
 
 The cause was choosing the fields to scan with an allowlist. In agentic use, more personal data travels in tool results than in user messages, and that path was not on the list. The gateway now scans the whole body by default and skips only the exceptions (protocol keys, binary data).
-
-*The code in this project was written mainly with Claude. I chose what to check and confirmed the results with reproduction tests.*

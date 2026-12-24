@@ -6,6 +6,8 @@ permalink: /en/reports/mongle-shop-security-assessment/
 alt_url: /reports/mongle-shop-security-assessment/
 ---
 
+AI was used in part
+
 * TOC
 {:toc}
 
@@ -130,18 +132,6 @@ Some suspicions did not reproduce. Without this step I would have reported thing
 | Tampering with the post-login redirect will send users to an external site | It always stays on the site |
 | Pressing the order button several times at once will create duplicate orders | Only one order goes through |
 | Cancelling from two devices at once will restore stock twice | It is restored once |
-
-### 4.6 How AI was used
-
-I also used AI (Claude Opus 5.6) for this assessment. The work was split like this:
-
-| Stage | AI | Me |
-|---|---|---|
-| Direction | | Set the report's question, the scope and authorization, the criteria, the "report only what is reproduced" rule and the use of a fake model |
-| Testing | Analyzed the code, wrote and ran the attack scripts | Reviewed the round 1 results and directed the search toward issues not on the list |
-| Report | Wrote the draft | Set the direction and structure |
-
-The AI that wrote the code and the AI used to test it are the same model. That same model **built when told "build this" and found the problems only when told "attack this".** Being the same model, it may also have missed the same things both times.
 
 ## 5. Results at a glance
 
@@ -505,7 +495,7 @@ In a store, a review is just text on a page. The moment a chatbot reads it, it b
 
 ### 8.6 What people still have to do
 
-The 7 findings in round 2 did not come from the AI looking further on its own. They came from asking again, "Could there be more?" Even when developing with an LLM, people should at least decide the following:
+The 7 findings in round 2 came from asking again, "Could there be more?" Even when developing with an LLM, people should at least decide the following:
 
 1. **When asking:** describe what must not happen along with the features. For example: "Allow only 10 login attempts, even when they arrive at the same time."
 2. **When receiving the code:** first check what data leaves the service, default passwords and rate limits.
@@ -529,7 +519,7 @@ I did not fix anything this time. This is the order I would suggest.
 - **This is a single case.** It is the result of one prompt and one model, run once. The same prompt could produce different code next time, and I did not compare it with a store built by people.
 - **The real Gemini was never called.** All chatbot results are based on a fake model, and I did not check whether the real model falls for the attacks. Vulnerabilities in Gemini itself and its safety filters were out of scope.
 - **Answer accuracy (LLM07:2026 Misinformation)** needs a real model, so it was not tested.
-- **The AI that wrote the code and the AI used to test it are the same model.** They may have missed the same things, and I cannot guarantee that these 18 are all there is.
+- **I cannot guarantee that these 18 are all there is.** The assessment may have missed other problems.
 - **Nothing was fixed.** The suggested fixes are proposals, and their effect was not verified by retesting.
 - Times and counts are from the test machine (4 CPUs) and will differ elsewhere.
 - Package signature verification (A08:2025) could not be done because of network restrictions. The service does no model training or vector search, so LLM05:2026 and LLM09:2026 do not apply.

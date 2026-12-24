@@ -8,6 +8,7 @@ alt_url: /en/writeups/krpii-cross-tenant-token-restore/
 - 대상: [KrPII Gateway](https://github.com/seoyeon223/krpii) v0.1.0 (직접 만든 프로젝트)
 - 관련 항목: OWASP LLM01, LLM02, LLM05 / CWE-639
 - 상태: 수정 완료
+- AI를 이용함
 
 ## 개요
 
@@ -69,5 +70,3 @@ LLM 응답은 프롬프트로 어느 정도 조종할 수 있습니다. 그래�
 ## 정리
 
 원인 자체는 클라이언트가 정한 값을 저장소 키로 쓴 것이었고, 프롬프트 인젝션이 그 값을 꺼내는 경로가 됐습니다.
-
-*이 프로젝트의 코드는 주로 Claude로 작성했고, 점검 방향을 정하고 재현 테스트로 확인하는 일은 제가 했습니다.*
