@@ -52,14 +52,15 @@ When I measured Microsoft Presidio on Korean data, recall was 36.4% with its Kor
 
 ```
 1. Auth          look up the virtual key (kp_...) in KV → decrypt the real LLM key (envelope encryption)
-2. Limits        per-key rate limit, daily budget check
+2. Limits        per-key rate limit
 3. Request ID    generated on the server with crypto.randomUUID() (client header is ignored)
 4. Body scan     walk the whole request JSON and collect strings and numbers to check
-5. Detection     Stage 1 (WASM, inside the Worker) → Stage 2 (NER server, balanced mode only)
+5. Detection     Stage 1 (WASM, inside the Worker) → Stage 2 (NER server, balanced mode only; 503 if it fails)
 6. Masking       one MaskingSession per request issues tokens
-7. Upstream      only the masked body goes to OpenAI / Anthropic
-8. Restore       replace only tokens issued by this session
-9. Audit log     D1 stores PII types and counts only, never the values
+7. Budget        budgeted keys only: reserve the maximum cost in a Durable Object, 429 if over
+8. Upstream      only the masked body goes to OpenAI / Anthropic
+9. Restore       replace only tokens issued by this session
+10. Audit log    D1 stores PII types and counts only, never the values; settle the budget with the actual cost
 ```
 
 ### Detection modes
@@ -140,7 +141,7 @@ Workers have a 128 MB memory limit and cannot run Python or PyTorch, so NER runs
 - **Data minimization**: numbers already found by Stage 1 are overwritten with `#` of the same length before sending. Because the length is unchanged, offsets returned by NER apply directly to the original. (Blanking them also raised name recall from 62.5% to 69.1%.)
 - **Call count**: texts in one request body are joined with blank lines and sent in a single call per request (in batches of up to 90,000 characters). Calling per value would turn one tool-heavy request into hundreds of network calls. Matches that cross a join boundary are dropped.
 - **Offset units**: Python counts code points and JavaScript counts UTF-16 units. With an emoji (outside the BMP) earlier in the text, positions shifted and part of a name stayed visible. Offsets are now converted to UTF-16, and a match is dropped if the text at the converted position differs from what NER returned.
-- **Failure mode**: a 5-second timeout; if NER fails, the request continues with Stage 1 results only (partial fail-open), so names and addresses go out unmasked. This is documented. For stricter operation, the `block_on_pii` option rejects requests that contain PII.
+- **Failure mode**: a 5-second timeout; if NER fails, the gateway returns 503 by default and does not send the request to the LLM (fail-closed). It was originally partial fail-open (continue with Stage 1 results only), but a failed request is better than names and addresses leaking, so I changed it. The NER server also reports model errors as 503 instead of 200. If availability matters more, a virtual key can opt back in with `ner_fail_open`.
 - **Documentation**: the original "data stays in Korea" claim was not true and was removed.
 
 ### Why Stage 3 was removed
@@ -181,7 +182,7 @@ For Anthropic, the first version sent only the completed message, and the offici
 - Users get a virtual key (`kp_...`) instead of the real LLM key. Key metadata is stored in KV.
 - The real LLM key is stored with envelope encryption: a fresh data key encrypts it with AES-256-GCM, and the data key is encrypted with a master key that exists only as a Workers secret.
 - The audit log (D1) keeps counts and average confidence per PII type, the model, status code and processing data center (`colo`), never the values.
-- Each virtual key has a per-minute rate limit and a daily budget. Spend is estimated from the token counts in responses; if no price table is configured, a deliberately high price is used so that any error closes the budget early rather than late.
+- Each virtual key has a per-minute rate limit and a daily budget. The budget is held by one Durable Object per key: just before the LLM call, the request's maximum cost (from body size and `max_tokens`) is reserved, and the request is rejected with 429 if that would exceed the limit. After the response, the reservation is settled with the actual token counts. Because the check and the reservation happen in one step, concurrent requests cannot push spend past the limit. Without a price table, a deliberately high price is used so that any error closes the budget early rather than late.
 
 ## Issues found and fixed
 
@@ -191,9 +192,9 @@ For Anthropic, the first version sent only the completed message, and the offici
 | 2 | A value was missed when it appeared again elsewhere (2 cases, found by fuzzing) | Some PII left unmasked → value propagation added | LLM02 |
 | 3 | `tool_result`, tool arguments and `metadata` were not scanned | PII in tool results sent as is → whole-body scan | LLM02 |
 | 4 | The NER server and JS counted offsets in different units | Part of a name after an emoji left unmasked → conversion and check | LLM02 |
-| 5 | The design included a stage (Stage 3) that sent raw text to an external LLM for detection, and the NER server received full text including numbers | Detection itself sends data out → Stage 3 removed; numbers blanked before NER | LLM02 |
+| 5 | The design included a stage (Stage 3) that sent raw text to an external LLM for detection, and the NER server received full text including numbers; on NER failure, names and addresses were sent unmasked | Detection itself sends data out → Stage 3 removed; numbers blanked before NER; requests blocked on NER failure | LLM02 |
 | 6 | Vulnerable dependencies (17 npm, 3 Rust); unpinned model and dependencies | Updated; pinned by hash and commit | LLM03 |
-| 7 | No rate limit on the public demo key; daily budget not enforced | Per-IP limit; budget enforced | LLM10 |
+| 7 | No rate limit on the public demo key; daily budget not enforced | Per-IP limit; budget enforced (first a soft limit, later a hard limit via Durable Object reservations) | LLM10 |
 | 8 | Malformed Anthropic streaming response | Empty answers for requests with PII → format fixed | - |
 
 In addition, in the first version the detection engine panicked on every call, and CI had `continue-on-error: true`, so failing tests showed as passing. The NER Docker image did not start because of a package path problem. CI now starts the image and checks authentication and name detection.
@@ -205,8 +206,8 @@ Reproduction, remediation and verification for all 8 are in the [security assess
 | Area | Contents |
 |---|---|
 | Rust | 39 unit tests, 10 property-based tests (proptest), 2 doc tests |
-| Gateway | 58: isolation 5, tool paths 12, property-based 6 (fast-check), masking 19, abuse limits/stream/budget 15, others |
-| NER | 13 |
+| Gateway | 80: isolation 5, tool paths / body traversal 19, property-based 6 (fast-check), masking 19, abuse limits/stream/budget 23, NER failure 7, key issuing 1 |
+| NER | 16 |
 | Fuzzing | 2 cargo-fuzz targets; after the fixes, 700k–950k executions per target with no findings. Failing inputs are kept as seeds and run first |
 | CI | 14 GitHub Actions checks; cargo/npm/pip audit, CodeQL, gitleaks and zizmor also run weekly |
 
@@ -240,6 +241,7 @@ In the evasion test (10 techniques), zero-width characters, full-width digits, c
 - It does not catch deliberate hiding (look-alike characters, numbers written out in Korean, base64, splitting across messages). It is meant for personal data pasted by mistake.
 - It does not handle combinations such as age, gender and district that can identify a person together even though none is personal data alone.
 - Addresses are never fully masked: NER finds the city and district but leaves the street and unit number. 13-digit barcodes starting with `880` are sometimes detected as RRNs.
-- If the NER server fails, names and addresses are sent unmasked.
+- In `balanced` mode, names, addresses and context are sent to the NER server in Tokyo (the default for new keys, `fast`, does not). Keys with `ner_fail_open` set may send names and addresses unmasked when NER fails.
+- Budget costs are price-table estimates, and calls that use the real key directly, bypassing the gateway, are not limited.
 - Text inside images and PDFs is not scanned.
 - Numbers are from synthetic data, and testing used mock servers rather than live LLM APIs.

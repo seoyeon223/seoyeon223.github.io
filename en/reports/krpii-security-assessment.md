@@ -16,7 +16,7 @@ AI was used
 
 This report covers a review of my own LLM proxy, [KrPII Gateway](https://github.com/seoyeon223/krpii), from an attacker's point of view. KrPII Gateway finds Korean personal data such as resident registration numbers (RRN), phone numbers, card numbers and names in requests to LLM APIs, replaces it with tokens such as `${RRN_001}`, and restores the original values when the LLM response comes back.
 
-The review found 8 issues, all fixed, plus 5 functional defects that were fixed along the way. The most important are **another customer's RRN being restored through prompt injection (KRPII-01)** and **an agent's tool results being sent without scanning (KRPII-03)**. Both paths exist only because the service sits in front of an LLM.
+The review found 8 issues, all fixed in code, plus 5 functional defects that were fixed along the way. An earlier version of this report said "all fixed" while KRPII-05 and KRPII-07 were only partly fixed. After a reviewer pointed this out, I checked and found two real gaps (requests passing through unmasked when the NER server fails, and a soft budget limit) and fixed both. Accepted design limitations (`balanced` mode sending text out, estimated costs) are listed separately in [section 8](#residual). The most important are **another customer's RRN being restored through prompt injection (KRPII-01)** and **an agent's tool results being sent without scanning (KRPII-03)**. Both paths exist only because the service sits in front of an LLM.
 
 Because this is a university student's portfolio document, it also explains the background needed to follow the findings: why personal data leaks matter, and how LLM security differs from traditional web security.
 
@@ -160,9 +160,9 @@ Cloudflare handles both Worker memory and the master key and must be trusted.
 | [KRPII-02](#krpii-02) | Other occurrences of an already-detected value missed (2 cases) | OWASP LLM02 | Fixed |
 | [KRPII-03](#krpii-03) | Tool-call paths and other fields not scanned | OWASP LLM02 | Fixed |
 | [KRPII-04](#krpii-04) | NER offset unit mismatch | OWASP LLM02 / CWE-135 | Fixed |
-| [KRPII-05](#krpii-05) | Data sent outside during detection | OWASP LLM02 / CWE-201 | Fixed (partly remains) |
+| [KRPII-05](#krpii-05) | Data sent outside during detection | OWASP LLM02 / CWE-201 | Fixed (design limits in §8) |
 | [KRPII-06](#krpii-06) | Vulnerable dependencies; unpinned model and dependencies | OWASP LLM03 / CWE-1395 | Fixed |
-| [KRPII-07](#krpii-07) | Usage limits not enforced (demo key, daily budget) | OWASP LLM10 / CWE-770 | Fixed (partly remains) |
+| [KRPII-07](#krpii-07) | Usage limits not enforced (demo key, daily budget) | OWASP LLM10 / CWE-770 | Fixed (design limits in §8) |
 | [KRPII-08](#krpii-08) | Malformed Anthropic streaming response | - | Fixed |
 
 Five further functional and configuration defects are listed in [section 7](#other).
@@ -341,7 +341,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 | | |
 |---|---|
-| Location | `krpii-gateway/src/lib/detection.ts`, `krpii-ner/fly.toml`, README |
+| Location | `krpii-gateway/src/lib/detection.ts`, `src/lib/guards.ts`, `krpii-ner/app/main.py`, `krpii-ner/fly.toml`, README |
 | Related | OWASP LLM02 / CWE-201 |
 | Found by | Design and documentation review |
 
@@ -349,7 +349,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 - **Data minimization:** process and send only the minimum data needed for the purpose. It is one of the basic principles of personal data protection. Even a security tool adds exposure points if it sends data further in order to detect it.
 - **Crossing trust boundaries:** if the original text is processed only inside the Worker, the Worker is the only exposure point. Sending it to the NER server adds another provider (Fly.io), another country (Japan) and a network hop.
-- **Fail-open vs fail-closed:** when a security control fails, letting requests through is fail-open and blocking them is fail-closed. Fail-closed is safer, but the whole service stops whenever an external server briefly goes down. This gateway is fail-closed for Stage 1 (inside the Worker) and partially fail-open for NER (external).
+- **Fail-open vs fail-closed:** when a security control fails, letting requests through is fail-open and blocking them is fail-closed. Fail-closed is safer, but the whole service stops whenever an external server briefly goes down. NER (external) was first partially fail-open; I changed the default to fail-closed, since a failed request is better than leaked personal data.
 
 **Description**
 
@@ -359,8 +359,9 @@ The NER server (Python) counts character positions in code points, and the gatew
 | Data sent to the NER server | The full original text, including RRNs and card numbers |
 | NER server location | `primary_region = "nrt"` (Tokyo), while the README said data stays in Korea |
 | NER server auth | API key checked with a plain string comparison |
+| On NER failure | The gateway logged the error and continued with Stage 1 results. The NER server itself returned 200 with domain-rule results only when the model threw, so the gateway did not even see a failure |
 
-**Impact**: implementing Stage 3 as documented would send raw text to an external LLM in order to find personal data, the very transfer the tool is meant to prevent. The NER server received numbers that Stage 1 had already found, and the documentation misstated where data is processed.
+**Impact**: implementing Stage 3 as documented would send raw text to an external LLM in order to find personal data, the very transfer the tool is meant to prevent. The NER server received numbers that Stage 1 had already found, and the documentation misstated where data is processed. When NER failed, names and addresses were sent to the LLM unmasked.
 
 **Remediation**
 
@@ -368,8 +369,13 @@ The NER server (Python) counts character positions in code points, and the gatew
 - Spans found by Stage 1 are overwritten with `#` of the same length before text is sent to the NER server. (Name recall rose from 62.5% to 69.1% after this change.)
 - The "data stays in Korea" claim was removed, and the audit log records the actual processing data center (`request.cf.colo`).
 - The NER server compares API keys with `hmac.compare_digest`.
+- NER failure is fail-closed by default. If the NER call fails (connection error, error response), or a `balanced` key has no NER URL configured, the gateway returns 503 `ner_unavailable` and **does not call the upstream**. The audit log records `blocked_reason=ner_unavailable`.
+- A per-key `ner_fail_open` option remains for cases where availability matters more. Only keys with it set continue with Stage 1 results.
+- The NER server now reports model errors as 503 instead of 200 (`/detect`, `/detect/batch`).
 
-**Residual risk**: in `balanced` mode, names, addresses and context still go to the NER server in Tokyo. Environments that cannot send data abroad should use `fast` mode or host the NER server in a domestic region. If the NER server does not respond, the request continues with Stage 1 results only and names and addresses are sent unmasked (partial fail-open).
+**Verification**: 7 tests in [`tests/ner-failure.test.ts`](https://github.com/seoyeon223/krpii/blob/main/krpii-gateway/tests/ner-failure.test.ts) (connection failure, 500 response, missing URL → 503 with zero upstream calls; the Anthropic path; a `ner_fail_open` key; a `fast` key) and 3 in [`krpii-ner/tests/test_detect_failure.py`](https://github.com/seoyeon223/krpii/blob/main/krpii-ner/tests/test_detect_failure.py) (model exception → 503). Reverting the fix makes each fail.
+
+**Residual risk**: in `balanced` mode, names, addresses and context still go to the NER server in Tokyo. This is an accepted design choice, because finding names needs NER; new keys default to `fast`, which does not use NER. Environments that cannot send data abroad should use `fast` mode or host the NER server in a domestic region. Keys with `ner_fail_open` set may send names and addresses unmasked when NER fails.
 
 ---
 
@@ -414,7 +420,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 | | |
 |---|---|
-| Location | `krpii-gateway/src/handlers/echo.ts` (demo), `src/middleware/auth.ts`, `src/lib/budget.ts` |
+| Location | `krpii-gateway/src/handlers/echo.ts` (demo), `src/middleware/auth.ts`, `src/lib/budget.ts`, `src/lib/budget-counter.ts` |
 | Related | OWASP LLM10 Unbounded Consumption / CWE-770 |
 | Found by | Comparing configuration values with the code paths that use them |
 
@@ -422,6 +428,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 - **LLM10 Unbounded Consumption:** each LLM API request is expensive and billed by usage. Without limits on request count or cost, abuse becomes financial damage. Because it drains money rather than taking the service down, it is sometimes called "Denial of Wallet".
 - **Rate limits vs budgets:** a per-minute rate limit stops short bursts; a daily budget stops cost accumulating over time. They protect against different things.
+- **Race conditions and atomic operations:** when several requests "read, add, write" at once, they can overwrite each other. Doing the check and the increment as one step that nothing can interrupt is an atomic operation. Cloudflare KV does not offer this; a Durable Object handles its requests one at a time, so it can.
 - **Having a setting is not the same as enforcing it:** both problems here were cases where a setting or field existed but no code read it. During the review, each setting was matched to the code path that actually uses it.
 
 **Description**
@@ -436,12 +443,18 @@ The NER server (Python) counts character positions in code points, and the gatew
 **Remediation**
 
 - Demo path: limited to 10 requests per minute per client IP (`CF-Connecting-IP`). The body is cut at 256 KB before parsing, checking actual bytes rather than trusting `Content-Length`.
-- Daily budget: spend is estimated from token usage in responses and accumulated in KV per day (Korea time); once over the limit, requests are rejected with 429 `budget_exceeded` **before** calling the upstream. Streaming responses are passed through unchanged while usage is read and recorded.
+- Daily budget (first fix): spend was estimated from token usage and accumulated in KV per day (Korea time); once already over the limit, requests were rejected with 429 `budget_exceeded` before calling the upstream. This was a soft limit: several expensive requests sent at once just under the limit all went through, and concurrent KV updates could overwrite each other.
+- Daily budget (second fix, hard limit): one Durable Object (`BudgetCounter`) per virtual key holds the day's settled spend and the amount reserved by in-flight requests.
+  - **Reserve**: just before the upstream call, the request's maximum cost is computed and reserved only if `spent + reserved + max cost ≤ limit`. Otherwise 429 and no upstream call. The check and the increment run as one step inside the object, so concurrent requests cannot interleave.
+  - **Settle**: after the response, the reservation is released and the actual cost added. Upstream errors cost 0; unknown usage costs the full reservation.
+  - **Maximum cost**: input is the byte length of the body being sent plus 2000 tokens (a token is at least one byte, so bytes bound tokens); output is `max_tokens` (times `n` for OpenAI). If an OpenAI request has no output cap, `max_completion_tokens` (default 4096) is added, for budgeted keys only.
+  - If the counter cannot be reached, budgeted keys get 503 (fail-closed). Keys without a budget never touch the counter.
+- Streaming responses are passed through unchanged while usage is read for settlement.
 - Without a price table (`KRPII_PRICING`), a high default price is used, so any error closes the budget early rather than late.
 
-**Verification**: 15 tests in [`tests/hardening.test.ts`](https://github.com/seoyeon223/krpii/blob/main/krpii-gateway/tests/hardening.test.ts) (including KRPII-08). Removing the budget check or the demo limit makes the corresponding tests fail.
+**Verification**: 23 tests in [`tests/hardening.test.ts`](https://github.com/seoyeon223/krpii/blob/main/krpii-gateway/tests/hardening.test.ts) (including KRPII-08): reserve and settle, 429 when the remaining budget is below the maximum cost, **only 3 of 6 concurrent requests within the limit reach the upstream**, settlement with missing usage and on errors, output-cap injection, 503 without the counter, and day rollover. Reverting to the first fix's "already over?" check makes the limit and concurrency tests fail; removing the demo limit makes its tests fail.
 
-**Residual risk**: the budget is a soft limit. In-flight requests complete, so the last one can exceed it, and KV has no atomic increment, so requests finishing at the same time can lose part of the sum. An exact limit would require a Durable Object.
+**Residual risk**: costs are estimates from a price table and may differ from the actual bill. The limit applies only to requests through the gateway, not to direct use of the real LLM key. The input bound relies on "one token ≥ one byte" plus a 2000-token allowance, so if a provider adds more tokens the reservation can be lower than the real cost (recorded spend is still settled from actual usage).
 
 ---
 
@@ -488,7 +501,8 @@ Not security vulnerabilities, but found and fixed during the assessment.
 | Missed detection | Recall 81.9% on synthetic data; names 69.1%, addresses 0% (fully masked) |
 | Deliberate evasion | Look-alike characters, numbers written out in Korean, base64 and split messages are not detected. The tool masks personal data pasted by mistake; it is not a DLP against malicious users |
 | Indirect identification | Quasi-identifiers such as age, gender, district and disease are not masked. Output cannot be treated as legally pseudonymized data |
-| NER outage | Partial fail-open: names and addresses are sent unmasked |
+| Sending to the NER server | `balanced` mode sends names, addresses and context to the NER server in Tokyo (the default for new keys, `fast`, does not). On NER failure the default is to block; only keys with `ner_fail_open` may send unmasked ([KRPII-05](#krpii-05)) |
+| Budget | A hard limit, but costs are price-table estimates; calls that bypass the gateway are not limited ([KRPII-07](#krpii-07)) |
 | Trust boundary | Cloudflare handles both Worker memory and the master key and must be trusted. Envelope encryption protects against a KV storage leak |
 | Audit log | No append-only guarantee and no automatic retention policy |
 | Test environment | Tested against mock servers, not live LLM APIs |
@@ -498,6 +512,8 @@ Not security vulnerabilities, but found and fixed during the assessment.
 **Appearance and behavior differed.** The first version (v0.1.0) had a README, a structure and test files, so it looked finished. When run, the detection engine panicked on every call, CI reported failures as passing, the documented Stage 3 was an empty function, and the "data stays in Korea" claim was not true. So I made **running things to confirm them** the default, rather than judging from documentation or code alone.
 
 **Reproduction tests became the standard.** When I suspected a problem, I first wrote a test that reproduced it and confirmed it failed on the original code. That way "fixed" could be confirmed by a test result. That test was also the acceptance criterion for each fix.
+
+**"Residual risk" and "fixed" should not have sat side by side.** At first I listed residual risks under KRPII-05 and KRPII-07 but still wrote "all fixed" in the summary. Someone else reading the report spotted it right away. Separating fixable problems from accepted design limits showed that the NER pass-through and the soft limit were fixable, so I fixed them; the rest is listed as limitations in section 8.
 
 **Choosing the questions was most of the review.** Deciding where to look required knowing how LLM services are built and attacked. KRPII-01 came from the premise that "an attacker can choose the model's output", and KRPII-03 from asking "where does personal data travel in an agent?"
 
@@ -526,6 +542,7 @@ Not security vulnerabilities, but found and fixed during the assessment.
 | SSE | Server-Sent Events: the server keeps a connection open and sends events one after another |
 | Serverless | Running code without managing servers yourself (e.g. Cloudflare Workers) |
 | WASM | WebAssembly: a binary format that runs in browsers and serverless runtimes; used to run the Rust detector inside the gateway |
+| Durable Object | A stateful Cloudflare object: one object per name, handling requests one at a time, used for state such as counters that concurrent requests must not corrupt |
 
 ## 11. Appendix: reproduction
 
