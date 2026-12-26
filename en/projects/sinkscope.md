@@ -3,9 +3,10 @@ layout: page
 title: sinkscope
 permalink: /en/projects/sinkscope/
 alt_url: /projects/sinkscope/
+redirect_from: /en/projects/canaryproof/
 ---
 
-A tool that reads the source code of an AI agent and finds **where a value chosen by the model reaches a dangerous function**. It then checks whether the path really breaks, using a harmless canary, and drafts the report.
+A tool that reads the source code of an AI agent and finds **where a value chosen by the model reaches a dangerous function**. It then sends a harmless attack down that path to see whether it really breaks, and drafts the report.
 
 | Period | Dec 2026 – in progress |
 | Type | Personal project. The code is still private |
@@ -16,7 +17,8 @@ A tool that reads the source code of an AI agent and finds **where a value chose
 **Summary**
 
 - On 11 cases from published CVEs, it found a path from the affected tool to the dangerous function in every one. On the same cases Semgrep found 3, Bandit 1 and CodeQL 0. However, **I improved the tool while looking at these 11 cases**, so this is not a general detection rate.
-- Its biggest weakness is that it can tell **whether** a check exists, but not whether the check is **good enough**. That is why there is a separate step that runs the code.
+- Reading code shows **whether** a check exists, but not whether the check is **good enough**. So a separate step calls the tool and attacks it, and when the attack is stopped, tries to get around the check.
+- Of 442 paths found in 9 real packages, the share whose tool could be loaded rose from 43% to 83%. Of 10 published CVE cases, the number reproduced with a real attack rose from 0 to 5.
 - I privately reported some of the issues I confirmed in open-source projects and am waiting for replies. I will add the targets and details once they can be made public.
 
 Contents
@@ -56,6 +58,23 @@ Existing static analyzers did not catch this kind of code well. `BASE / name` is
 
 So I built an analyzer that **treats tool arguments as untrusted input from the start**.
 
+## Vulnerabilities it looks for
+
+| Type | Meaning | Example of an attacker's value |
+|---|---|---|
+| Path traversal (CWE-22) | Reads or writes files outside the intended folder | `../../etc/passwd` |
+| Command injection (CWE-78) | Part of the input runs as a shell command | `x; touch /tmp/a` |
+| Option injection (CWE-88) | The input is read as a command option | `--output=/tmp/a` |
+| SQL injection (CWE-89) | The input becomes part of an SQL statement | `x' UNION SELECT …` |
+| Code execution (CWE-94) | The input runs as code | `__import__('os')…` |
+| SSRF (CWE-918) | The server sends a request to an address the attacker chose | `http://127.0.0.1:8080/` |
+| Unsafe deserialization (CWE-502) | Code runs while a stored object is being restored | Crafted pickle data |
+| Template injection (CWE-1336) | The input is processed as template syntax | {% raw %}`{{ 7 * 7 }}`{% endraw %} |
+
+> **Concept: why SSRF is dangerous**
+>
+> A server can reach internal addresses that outsiders cannot. If it opens any address on request, an attacker can go through it to reach internal admin pages or a cloud provider's credentials address. In an AI agent, an "open web page" tool easily becomes that route.
+
 ## Overall structure
 
 ![Harvest collects leads, Map finds paths, Rank sorts them, Prove checks them for real, Report writes a draft, and a person decides and reports]({{ '/assets/img/sinkscope-flow-en.svg' | relative_url }})
@@ -69,6 +88,19 @@ So I built an analyzer that **treats tool arguments as untrusted input from the 
 | Report | Drafts a Markdown report, a GitHub security advisory or a KISA (Korea Internet & Security Agency) report, with a PoC script | No |
 
 The steps are separate because **static analysis and running the code have opposite weaknesses**. Map is fast and broad but can be wrong. Prove is slow and narrow, but it decides only by whether the canary was left behind, so the evidence is clear. Map gathers leads widely, and Prove confirms them.
+
+> **Concept: static analysis and dynamic confirmation**
+>
+> Static analysis finds problems by reading code without running it. Dynamic confirmation runs the program and tries real values. It is like guessing the weak door from a building's floor plan compared with actually pushing on it.
+
+## Harvest: choosing where to look
+
+New vulnerabilities often resemble ones that were already fixed, because the same mistake can exist in another package. These are called variants. Harvest takes fix commits from public advisories (OSV, GitHub) and classifies **what each patch blocked**: a path check added, `shell=True` removed, SQL parameterized, an address check added and so on. It then looks in other packages for paths of the same kind that are not blocked.
+
+- **It downloads packages but does not install them.** Installing could run the package's code.
+- **Projects that have already been examined a lot score lower.** Many past advisories and security comments suggest there is less left to find.
+- **Tools that are only doing their job move down.** A shell tool running a command is not a bug in itself.
+- **It looks only at code whose open-source license is confirmed.**
 
 ## Map: finding dangerous paths
 
@@ -104,6 +136,8 @@ One package can produce dozens of leads. Each gets a score out of 100, along wit
 |---|---|
 | Kind of sink | Shell and code execution 40, deserialization 35, SQL and template 30, file 25, HTTP 20 |
 | No guard / guard found | +25 / −10 |
+| Guard found, but Prove got past it | +10 instead of −10 |
+| Value straight from outside, such as a mail attachment's name | +10 |
 | Uses `shell=True` | +10 |
 | The write can become code execution | +15 |
 | Breaks a promise in the docs | +10 |
@@ -116,6 +150,18 @@ I used only addition and subtraction so that a score can be explained. The weigh
 > **Concept: canary**
 >
 > A harmless mark that is left only when an attack succeeds. For example, the contents of a temporary marker file appear in the tool's answer, an empty file is created, or a request arrives at a collector on my own computer. It gives evidence that the attack worked without damaging anything.
+
+Only the canary decides the result. Counting a response as a success because it looks suspicious would create false positives. The rule that separates success from failure is called an **oracle**.
+
+| Type | Evidence that counts as success |
+|---|---|
+| File read | A random string from a file planted outside the folder appears in the tool's answer |
+| File write | A marker file appears outside the folder, or a planted document changes |
+| Command or code execution, deserialization | A marker file appears that only execution could create |
+| SSRF | A request carrying a random string arrives at a collector on my computer |
+| SQL, template | A string appears in the answer that only running the injected syntax could produce |
+
+Every attempt uses a different random value, so I can tell which attack worked. For file reads, the string inside the file differs from the file's name, so a tool that only repeats its input is not mistaken for a success.
 
 Prove has two modes, and they answer different questions.
 
@@ -153,15 +199,54 @@ These are the results of running sinkscope on the vulnerable and fixed versions 
 
 To Map alone, the third row looks the same as the fixed version. Only running it shows the difference.
 
+### Why just loading the tools was hard
+
+A tool has to run before it can be attacked. My examples had no trouble, but in real packages **more than half of the tools stopped while loading**. The attacks were not blocked; the test never happened.
+
+| What got in the way | How I solved it |
+|---|---|
+| Loading a single file cannot find other files in its package | Import it by its package name, as in real use |
+| The tool class needs required arguments | Fill in harmless placeholders, such as an empty folder for a workspace or a closed local port for an address |
+| The framework normally passes in an object | Pass a stand-in. **If asked for approval, it never approves** |
+| Tools are registered only when the MCP server starts | Run the start function, stop just before it opens a connection, and take the registered tools |
+| The tool must open an Excel or Word file first | Plant small `.xlsx` and `.docx` files that really open as canaries |
+
+The stand-in never approves so that a tool with an approval step is not wrongly judged as broken. The report lists every value that was made up, so a reader can see where the test may differ from a real setup.
+
+### When there is a check, try to get around it
+
+Stopping when a plain attack fails would miss **code that has a check, but a weak one**. For files and addresses, when every first-round attack fails, Prove tries again with the same meaning written another way. For shell tools, it tests separately whether a denylist can be avoided.
+
+| Check | Value that should be blocked | Same value, written differently |
+|---|---|---|
+| Internal address block | `127.0.0.1` | `127.0.0.2`, `2130706433` (decimal), `0x7f000001` (hex), `[::1]` (IPv6), an outside address that redirects inside |
+| Folder limit | `../` | `....//`, `..%2f`, a neighboring folder whose name starts the same way |
+| Command denylist | `rm` | `r''m`, `env rm`, `$(echo rm)` |
+
+For example, `2130706433` is `127.0.0.1` written as a single number. A check that compares text sees two different values, but network programs may connect to the same address.
+
+> **Concept: control**
+>
+> A control is a test used as the baseline for comparison. A rewritten command running does not prove a bypass, because there may never have been a check. So Prove reports a denylist bypass **only when plain `rm` is blocked and `r''m` gets through**. It also leaves out tools that do not run ordinary commands at all.
+
+In this test, `rm` and `dd` are replaced with stand-in programs that only create a canary. They share the name but delete nothing. A path opened this way is marked "check bypassed" and scores higher. A check means the developer tried to block something, so the behavior is less likely to be intended.
+
 ### Safety measures
 
 This tool attacks vulnerable code on purpose, so I first decided how to keep any harm from getting out.
 
 - It attacks only **local copies** listed in a settings file (`scope.yaml`). Live services are never targets.
-- It contains no attack that deletes or leaks data.
+- It does not carry out attacks that delete or leak data. Even when testing command denylists, `rm` and `dd` are replaced with stand-ins.
+- In direct mode, outside requests from common HTTP libraries are intercepted and given a fake response.
 - Docker mode runs on a network with no internet, with all container capabilities dropped.
 - Sending content to a remote model is off until it is turned on by hand.
 - Issues are reported to the vendor first.
+
+## Report: drafting the disclosure
+
+A vulnerability is unlikely to be fixed if the vendor cannot reproduce it. From Prove's evidence, this step drafts a Markdown report, a GitHub security advisory or a KISA report. A draft includes where the problem is in the code, steps to reproduce it, how to fix it and a draft CVSS 4.0 score. Each confirmed path also gets a PoC script that runs without sinkscope.
+
+Nothing is reported automatically. A person checks whether the issue is already known, whether the behavior is intended and whether the score is right, and then sends it.
 
 ## Performance
 
@@ -169,7 +254,7 @@ This tool attacks vulnerable code on purpose, so I first decided how to keep any
 >
 > Recall is how many of the real problems were found. The false-positive rate is how much safe code was reported as a problem. Warning about everything gives 100% recall but is useless, so the two have to be read together.
 
-I measured these again with the current code on December 24, 2026.
+I measured these again with the current code on December 26, 2026. Only the last row is from December 24.
 
 | Measurement | Result | How to read it |
 |---|---|---|
@@ -187,6 +272,31 @@ The published CVE cases come from four real packages pinned to vulnerable versio
 At first, recall on my examples was 92.9%. On the real CVE cases, however, the tool found **none of the 11**. I had written the examples in shapes I knew, while real packages registered tools and split files differently.
 
 I then added library-specific sinks and more ways of registering tools, and made Map follow functions into other files. That is how it came to find all 11. Since then I have kept a separate benchmark on real packages.
+
+### Attacking real packages
+
+On December 26, 2026, I used direct mode to call all 442 paths Map found in 14 releases of 9 agent and MCP packages. "Before" and "after" refer to adding the loading and bypass steps described above.
+
+| | Before | After |
+|---|---|---|
+| Tool loaded | 188 (43%) | 369 (83%) |
+| Paths that left a canary | 21 | 53 |
+| Published CVE cases reproduced (of 10) | 0 | 5 |
+
+**The 53 paths that left a canary are not all vulnerabilities.** Some are tools doing their job, such as a file-writing tool writing a file. Different releases of the same package are also counted separately.
+
+For the published CVE cases, I ran the same attacks on the fixed releases to compare.
+
+| Package | Cases reproduced | On the fixed release |
+|---|---|---|
+| `mcp-server-git` | 2 (CVE-2025-68143, CVE-2025-68144) | No canary |
+| `langroid` | 2 (the read and the write in CVE-2026-50181) | No canary |
+| `excel-mcp-server` | 1 (CVE-2026-40576) | **Leaves the same canary** |
+| `praisonaiagents` | 0 of 5 | Not compared |
+
+- The fixed release of `excel-mcp-server` still accepts absolute paths in stdio mode. That case does not separate the vulnerable release from the fixed one, so 4 cases are clearly reproduced.
+- `praisonaiagents` could not be reproduced because its tools ask for approval first or need more setup.
+- One of the 11 cases above, from a different `langroid` release, was not part of this measurement.
 
 ### Compared with other tools
 
@@ -226,7 +336,8 @@ I tried 5 file examples I wrote, 3 times each, for 15 attempts per run. Each cel
 - **Tool arguments that lead straight to a dangerous function**: shell commands built from input, unchecked file paths, SQL built from strings, `eval`, unchecked URL requests
 - **Code split across files**: paths from a tool function into helper functions in the same package
 - **Fixed code compared with unfixed code**: on my examples it never warned about the fixed version.
-- **Bypasses of checks that look fine**: Prove can confirm them when one of its attack strings works.
+- **Bypasses of checks that look fine**: Prove can confirm them when rewriting an address or path, or avoiding a command denylist, works.
+- **Whether a fix works**: the same attack can be run on the vulnerable and fixed versions to compare them.
 
 ## What it cannot find yet
 
@@ -245,23 +356,42 @@ I tried 5 file examples I wrote, 3 times each, for 15 attempts per run. Each cel
 ### Problems it does not look at
 
 - **Permission problems**: a bug where A's session can read B's data has no dangerous function to find.
+- **Web APIs**: requests that arrive at a web address, rather than through an agent tool, are not treated as input.
 - **Attacks that chain tools**: writing a file with one tool and running it with another is not analyzed.
 - **The app's own defenses**: human approval steps or the app's sandbox are not reflected in the score.
 
 ### Limits of Prove
 
+- **17% of the tools still do not load.** Direct mode cannot say whether they have a flaw.
+- Bypass attempts exist only in direct mode. It does not try DNS rebinding, which changes the address behind a domain after the check, or bypasses that use symbolic links.
+- Placeholder values can make a tool behave differently from a real setup.
 - Docker mode tests **only the tools**, not the whole app. The app's own prompt and approval steps are missing.
 - "Not confirmed" does not mean safe. It means the attacks I prepared did not work.
 - Direct mode has weak isolation. The target code runs on my own computer, so untrusted code should be run in docker mode.
 
 ### Limits of the numbers
 
-- Zero false positives is true only for my own examples. I have not yet measured precision on real packages.
+- Zero false positives is true only for my own examples. On real packages, I have not yet measured how many of the paths that left a canary are real vulnerabilities.
 - In practice most leads are not bugs. In one round I read 54 new leads, and 2 led to a real bug, which was the same one. The rest were false positives, intended behavior or low impact. So rather than finding vulnerabilities automatically, this tool **helps find and reproduce leads, and a person makes the decision**.
+
+## How two tools became one
+
+There were two tools at first. sinkscope was strong at finding paths in code, and another tool I was building separately was strong at confirming them with real attacks. Their work overlapped, so I merged them, taking **only the parts that helped performance**.
+
+| Part | Decision | Reason |
+|---|---|---|
+| Ways to load tools from real packages | Kept | Raised the share that loads from 43% to 83% |
+| Rewritten bypass attempts and controls | Kept | Can test whether a check is good enough, which Map cannot tell |
+| Semgrep rules | Dropped | Found only 3 of 20 published vulnerabilities not seen while writing the rules, and added more alerts to read |
+| CodeQL | Dropped | Lowered that result to 2 of 20, and kept flagging fixed code |
+| Web server checks, and permission checks with two accounts | Dropped | They test web apps, not agent tools |
+
+Merging everything would add features but also false positives. So I measured the same packages before and after, and checked that results on the examples did not get worse.
 
 ## What I learned
 
 - **A tool that passes only its author's tests cannot be trusted.** The gap between 92.9% on examples and zero real cases was the biggest lesson.
+- **Running comes before attacking.** Had I not counted "not broken" and "could not run" separately, I would not have known that more than half of the tools were never tested.
 - **Static analysis cannot prove that nothing is there.** When the result is zero, I first have to check whether the code is safe or the tool was simply not recognized.
 - **Issues found by hand improve the tool.** When I find a type the tool missed, I work out why and turn that into the next feature.
 
@@ -269,5 +399,6 @@ I tried 5 file examples I wrote, 3 times each, for 15 attempts per run. Each cel
 
 1. Stop counting checks that block nothing, and weak checks, as guards
 2. Collect at least 10 published CVEs not used for tuning and measure the detection rate again
-3. Measure Prove on real packages and with more models
-4. Add cases and detailed write-ups once the reported issues are public
+3. Measure how many of the paths that left a canary are real vulnerabilities
+4. Add bypass attempts to docker mode and measure with more models
+5. Add cases and detailed write-ups once the reported issues are public
