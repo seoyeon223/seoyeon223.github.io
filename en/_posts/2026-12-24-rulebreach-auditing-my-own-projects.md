@@ -1,12 +1,13 @@
 ---
 title: "I built a testing tool and found 20 vulnerabilities in five of my own projects"
 lang: en
-permalink: /en/writeups/ruleproof-auditing-my-own-projects/
-alt_url: /writeups/ruleproof-auditing-my-own-projects/
+permalink: /en/writeups/rulebreach-auditing-my-own-projects/
+alt_url: /writeups/rulebreach-auditing-my-own-projects/
+redirect_from: /en/writeups/ruleproof-auditing-my-own-projects/
 ---
 
 - Targets: five projects I built myself
-- Tool: ruleproof (my own testing tool; the code is private)
+- Tool: rulebreach (my own testing tool; the code is private)
 - Result: 20 issues confirmed by attack (6 high, 9 medium, 5 low)
 - Status: 13 confirmed blocked in a fixed copy, and all 5 issues in personal project 4 fixed in the live service
 - Tested on: 2026-12-24
@@ -23,7 +24,7 @@ Contents
 
 ## Overview
 
-I built ruleproof, a tool that attacks an isolated copy of a web app and reports what needs fixing. Then I used it on five projects I had built earlier.
+I built rulebreach, a tool that attacks an isolated copy of a web app and reports what needs fixing. Then I used it on five projects I had built earlier.
 
 It confirmed 20 issues in four of the projects and none in the fifth. For each one, I explain below why the code was written that way and how it should be fixed. At least 8 of the 20 were missed by the automatic scan, which sends a fixed set of attacks. They **only appeared when I wrote down a rule that service must keep** and tested it.
 
@@ -43,7 +44,7 @@ The automatic scan started with 52 attacks and grew to 77 while I was testing th
 
 ## How it works
 
-![Write down the authorized scope, start a copy with no internet access, compare normal use with an attack to reach a verdict, then retest with the same attack after fixing]({{ '/assets/img/ruleproof-flow-en.svg' | relative_url }})
+![Write down the authorized scope, start a copy with no internet access, compare normal use with an attack to reach a verdict, then retest with the same attack after fixing]({{ '/assets/img/rulebreach-flow-en.svg' | relative_url }})
 
 ### Writing a rule as a scenario
 
@@ -506,7 +507,7 @@ No issues were found. It has no server or login, so there is little for someone 
 
 ## Attacking again after a fix
 
-ruleproof sends **the same attack to the same place** in the fixed code and compares the results. It says "fixed" only when the attack reached the feature and was blocked. If the app stopped or the attack never got there, it says it cannot tell.
+rulebreach sends **the same attack to the same place** in the fixed code and compares the results. It says "fixed" only when the attack reached the feature and was blocked. If the app stopped or the attack never got there, it says it cannot tell.
 
 So far I have fixed 13 issues (1-1 to 1-3, 2-1 to 2-4, 3-1, 3-2 and 4-1 to 4-4) in a copy and confirmed that the same attacks are blocked. The fixes for 4-1 to 4-4 are also applied to the live database, where I confirmed that reading the table with the public key is refused. The fix for 4-5 is deployed, and I confirmed that the live site sends the headers. The other 6 have not been retested yet. Any fix shown for them is a proposal that I have not put into the app.
 
