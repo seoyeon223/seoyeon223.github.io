@@ -1,16 +1,21 @@
 ---
 layout: page
 title: KrPII
-description: Design notes for an open-source tool that masks Korean personal data in spreadsheets and text inside the browser, and an LLM proxy built on the same engine.
+description: An open-source project that uses one small engine for finding Korean personal data in two ways, a file masking web page and an LLM gateway.
 permalink: /en/projects/krpii/
 alt_url: /projects/krpii/
 ---
 
-An open-source tool that finds and masks names, addresses, phone numbers and resident registration numbers (RRN) in Korean files and text. Drop an Excel, CSV or KakaoTalk chat file on the web page and it produces a masked copy **inside the browser**. The file is never sent anywhere.
+**One detection engine, two ways to use it.** KrPII is an open-source engine that finds and masks names, addresses, phone numbers, resident registration numbers (RRN) and other personal data in Korean text. Its name and address model is 15.5 MB, about one ninth the size of the most accurate alternative I tested, ko-pii with the Veil model (143 MB). That lets it **run inside the browser, without sending your file anywhere.**
 
-[Try it now](https://seoyeon223.github.io/krpii/){: .button} (the page is in Korean)
+| Use | What it does | Where the engine runs |
+|---|---|---|
+| **File masking** (web page) | Produces a masked copy of an Excel, CSV or KakaoTalk chat file | Your browser |
+| **LLM gateway** (proxy) | Replaces personal data in prompts with tokens such as `${RRN_001}` and restores it in responses. Existing OpenAI/Anthropic SDKs only need a new `base_url` | Cloudflare Worker |
 
-The same detection engine also powers an LLM proxy, KrPII Gateway. It replaces personal data in a prompt with tokens such as `${RRN_001}` and puts the original values back into the response. Existing OpenAI/Anthropic SDKs work by changing only `base_url`.
+[Try file masking](https://seoyeon223.github.io/krpii/){: .button} (the page is in Korean)
+
+> **Accuracy and limits:** on the most neutral test (business documents), KrPII fully masked 84.6% of personal data. It masked every phone number and RRN, but only **50% of addresses and 77% of names**, so check the result yourself before using it. If accuracy is all that matters, ko-pii with the Veil model (97.1%) is the better choice. [Full results table](#results)
 
 ![The file masking web page. In a made-up order list, the customer, phone and address columns are replaced with labels such as [이름1] (name 1), and each value found can be switched on or off on the right]({{ '/assets/img/krpii-web.png' | relative_url }})
 
@@ -178,7 +183,7 @@ Look-alike characters (O→0), numbers written out in Korean and base64 are deli
 
 ### Why NER
 
-Names have no fixed shape and no checksum. A rule like "one-character surname + two characters" would also match ordinary words such as "이번 주" (this week), "정말" (really) or "김치찌개" (kimchi stew). A named-entity recognition (NER) model judges from context instead. On my own synthetic documents, name recall was 0% with Stage 1 alone, 69.1% with the NER server and 92.6% with the current built-in model.
+Names have no fixed shape and no checksum. A rule like "one-character surname + two characters" would also match ordinary words such as "이번 주" (this week), "정말" (really) or "김치찌개" (kimchi stew). A named-entity recognition (NER) model judges from context instead. Stage 1 alone does not find names. On the business document test the NER server masked 46% of names and the current built-in model 77%.
 
 ### Built-in model: krpii-ner-ko
 
@@ -192,15 +197,7 @@ At first NER ran only as a separate server, which meant text had to leave for th
 - **Not checking the same text twice**: chat clients resend the whole conversation every time, so the total amount checked would grow with the square of its length. The gateway keeps results in memory for a while, storing only an HMAC-SHA256 value and positions, never the text. Each virtual key has its own entries; sharing them would let response times reveal whether another user had sent the same text.
 - **Cost**: about 0.85 ms of CPU time per character, or 0.9 seconds per 1,000. The gateway accepts up to 24,000 characters per request and needs a paid Workers plan.
 
-I compared it with the previous built-in model on real news and review sentences (KLUE): 841 sentences with names replaced by random ordinary names, and 667 sentences without names.
-
-| | Previous built-in model (newmean small) | krpii-ner-ko |
-|---|---|---|
-| Name recall | 69.3% | **93.6%** |
-| Name precision | 91.9% | **98.5%** |
-| Sentences without names that were wrongly masked | 8.8% | **4.3%** |
-
-The test sentences were not used for training, but other sentences from the same dataset were, so this test favors krpii-ner-ko.
+Compared with the previous built-in model (newmean small), name recall on news and review sentences (KLUE) rose from 69.3% to 93.6%, and the share of sentences without names that were wrongly masked fell from 8.8% to 4.3%. The new model was trained on other sentences from the same dataset, so this test favors it. Results on the other tests are in the [results table](#results).
 
 ### NER server: KoELECTRA
 
@@ -216,7 +213,7 @@ The test sentences were not used for training, but other sentences from the same
 
 Workers have a 128 MB memory limit and cannot run the Python and PyTorch this model needs, so KoELECTRA runs separately on Fly.io. With the NER server, text therefore leaves the gateway for a server in Tokyo. This is handled as follows:
 
-- **Data minimization**: numbers already found by Stage 1 are overwritten with `#` of the same length before sending. Because the length is unchanged, offsets returned by NER apply directly to the original. (Blanking them also raised this server's name recall from 62.5% to 69.1%.)
+- **Data minimization**: numbers already found by Stage 1 are overwritten with `#` of the same length before sending. Because the length is unchanged, offsets returned by NER apply directly to the original. (Blanking them also raised this server's name recall on my own synthetic documents from 62.5% to 69.1%.)
 - **Call count**: texts in one request body are joined with blank lines and sent in a single call per request (in batches of up to 90,000 characters). Calling per value would turn one tool-heavy request into hundreds of network calls. Matches that cross a join boundary are dropped.
 - **Offset units**: Python counts code points and JavaScript counts UTF-16 units. With an emoji (outside the BMP) earlier in the text, positions shifted and part of a name stayed visible. Offsets are now converted to UTF-16, and a match is dropped if the text at the converted position differs from what NER returned.
 - **Failure mode**: a 5-second timeout; if NER fails, the gateway returns 503 by default and does not send the request to the LLM (fail-closed). It was originally partial fail-open (continue with Stage 1 results only), but a failed request is better than names and addresses leaking, so I changed it. The NER server also reports model errors as 503 instead of 200. If availability matters more, a virtual key can opt back in with `ner_fail_open`.
@@ -292,35 +289,34 @@ Reproduction, remediation and verification for all 8 are in the [security assess
 
 Property-based tests check rules such as "masking then restoring returns the original", "masked output never contains an original value" and "detected positions always fall inside the text".
 
-## Results
+## Results {#results}
 
-### Comparison with other tools
+All configurations are in one table. Values are **recall / precision**; a single value is recall. Recall is the share of personal data masked without leaving a single character; precision is the share of masked text that really was personal data.
 
-I compared KrPII with [ko-pii](https://github.com/Marker-Inc-Korea/ko-pii) and Presidio on data published by other research teams. Values are **recall / precision**. Recall is the share of personal data masked without leaving a single character; precision is the share of masked text that really was personal data.
+| Tool and configuration | Name/address model | **Business documents (headline)** | Names in business documents | Addresses in business documents | Dialogue | Names in news and reviews | Own synthetic documents |
+|---|---|---|---|---|---|---|---|
+| **KrPII built-in model** (web page, gateway) | 15.5 MB | **84.6% / 98.0%** | 77% | 50% | 89.3% / 94.6% | 93.6% / 98.5% | 97.4% / 99.2% |
+| KrPII NER server (gateway) | Separate server | 67.2% / 97.9% | 46% | 1% | 88.9% / 95.9% | 81.0% / 97.9% | 81.9% / 97.7% |
+| KrPII rules only (gateway `fast`) | None | Not measured | Not detected | Not detected | Not measured | Not detected | 57.8% / 98.6% |
+| ko-pii default | None (rules) | 78.0% / 89.0% | 61% | 68% | 61.4% / 87.6% | 33.7% / 73.3% | 89.9% / 93.1% |
+| ko-pii + Veil model | 143 MB | 97.1% / 99.3% | 98% | 92% | 94.4% / 98.2% | 95.1% / 99.3% | 99.5% / 99.6% |
+| Presidio + Korean model | – | 53.8% / 89.0% | 47% | 13% | 67.4% / 81.4% | 79.9% / 96.2% | 70.2% / 96.3% |
 
-| Test | KrPII built-in model (15.5 MB) | ko-pii default (rules) | ko-pii + Veil model (143 MB) | Presidio + Korean model |
-|---|---|---|---|---|
-| Business documents (K-PII-Bench, synthetic) | 84.6% / 98.0% | 78.0% / 89.0% | **97.1% / 99.3%** | 53.8% / 89.0% |
-| Everyday and support dialogue (KDPII) | 89.3% / 94.6% | 61.4% / 87.6% | **94.4% / 98.2%** | 67.4% / 81.4% |
-| Ordinary names in news and reviews (KLUE) | 93.6% / 98.5% | 33.7% / 73.3% | **95.1% / 99.3%** | 79.9% / 96.2% |
+The other tools are [ko-pii](https://github.com/Marker-Inc-Korea/ko-pii) and Microsoft Presidio. Each test favors different tools, so the source of the data matters.
 
-- **ko-pii with the Veil model is the most accurate.** KrPII finds more and wrongly masks less than the rule-based ko-pii default, and its model is small enough to run inside a browser and a Cloudflare Worker.
-- K-PII-Bench is the most neutral test. KDPII and KLUE favor KrPII, because its built-in model was trained on other sentences from the same datasets.
-- On K-PII-Bench, KrPII fully masked only 50% of addresses and 77% of names. These are its weakest points.
-- I originally measured Presidio with an English model and published 3.1% for names and 1.0% for mobile numbers. Those figures do not represent its Korean performance, so I measured again with a Korean model and replaced them.
+| Test | Data | Who it favors |
+|---|---|---|
+| **Business documents (headline)** | K-PII-Bench, 1,000 synthetic documents by another research team | The most neutral, though built from only 49 templates |
+| Dialogue | KDPII, 4,891 sentences | The KrPII built-in model and Veil were trained on other sentences from the same dataset |
+| Names in news and reviews | KLUE, 841 sentences with names replaced by ordinary names | The KrPII built-in model and Presidio's Korean model were trained on the same dataset |
+| Own synthetic documents | 600 documents I generated | KrPII, because its rules were tuned on this data |
 
-### Results by stage
+- **The headline figure is 84.6%.** The 97.4% was measured on my own data, so I do not use it as the headline.
+- **The 81.9% and 0% for addresses in the security report belong to a different configuration.** The built-in model did not exist at the time of the review, so I measured the NER server configuration on my own synthetic documents: the last cell of the second row. On that data the NER server fully masked 0% of addresses and the built-in model 100%, but on the neutral business documents even the built-in model reached only 50%.
+- **ko-pii with the Veil model is the most accurate.** KrPII finds more and wrongly masks less than the ko-pii default, but it finds fewer addresses than even that default (68%).
+- I originally measured Presidio with an English model and published low figures (3.1% for names), then measured again with a Korean model and replaced them.
 
-I measured the effect of each stage on my own synthetic dataset (600 documents, 1,315 personal data items, 538 PII-like numbers). The rules were tuned on this data, so the numbers favor KrPII. The generator uses a fixed seed, and data and scoring code are in the repository.
-
-| | Stage 1 | Stage 1 + NER server | Stage 1 + built-in model |
-|---|---|---|---|
-| Recall | 57.8% | 81.9% | **97.4%** |
-| Precision | 98.6% | 97.7% | **99.2%** |
-| False positives (order numbers etc.) | 2.0% | 2.0% | 2.0% |
-| Recall, numbers and email | 100% | 100% | 100% |
-| Recall, names | 0% | 69.1% | 92.6% |
-| Recall, addresses (fully masked) | 0% | 0% | 100% |
+On my own synthetic documents I also checked 538 numbers that look like personal data, such as order numbers. All three KrPII configurations wrongly masked 2.0% of them.
 
 Some rules were changed based on these measurements: adding per-bank account formats raised account recall from 40.6% to 100%, and fixing the card pattern that matched date-shaped order numbers and the bank keywords that matched common words lowered the false-positive rate from 4.8% to 2.0%.
 

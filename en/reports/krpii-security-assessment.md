@@ -16,7 +16,15 @@ AI was used
 
 This report covers a review of my own LLM proxy, [KrPII Gateway](https://github.com/seoyeon223/krpii), from an attacker's point of view. KrPII Gateway finds Korean personal data such as resident registration numbers (RRN), phone numbers, card numbers and names in requests to LLM APIs, replaces it with tokens such as `${RRN_001}`, and restores the original values when the LLM response comes back.
 
-The review found 8 issues, all fixed in code, plus 5 functional defects that were fixed along the way. An earlier version of this report said "all fixed" while KRPII-05 and KRPII-07 were only partly fixed. After a reviewer pointed this out, I checked and found two real gaps (requests passing through unmasked when the NER server fails, and a soft budget limit) and fixed both. Accepted design limitations (`balanced` mode sending text out, estimated costs) are listed separately in [section 8](#residual). The most important are **another customer's RRN being restored through prompt injection (KRPII-01)** and **an agent's tool results being sent without scanning (KRPII-03)**. Both paths exist only because the service sits in front of an LLM.
+The review found 8 issues, all fixed in code, plus 5 functional defects that were fixed along the way. An earlier version of this report said "all fixed" while KRPII-05 and KRPII-07 were only partly fixed. After a reviewer pointed this out, I checked and found two real gaps (requests passing through unmasked when the NER server fails, and a soft budget limit) and fixed both. Accepted design limitations (`balanced` mode sending text out, estimated costs) are listed separately in [section 8](#residual). By severity there are 2 high, 3 medium and 3 low, all rated on the state **before** the fixes.
+
+| Severity | Count | Examples |
+|---|---|---|
+| High | 2 | Another customer's RRN is restored through prompt injection |
+| Medium | 3 | Raw text including RRNs is sent to an external NER server for detection |
+| Low | 3 | Part of a name after an emoji is left unmasked |
+
+The most important are **another customer's RRN being restored through prompt injection (KRPII-01)** and **an agent's tool results being sent without scanning (KRPII-03)**. Both paths exist only because the service sits in front of an LLM.
 
 Because this is a university student's portfolio document, it also explains the background needed to follow the findings: why personal data leaks matter, and how LLM security differs from traditional web security.
 
@@ -115,7 +123,7 @@ Cloudflare handles both Worker memory and the master key and must be trusted.
 | T1 | Dependency or model supply-chain attack | Version and hash pinning, weekly scans (KRPII-06) |
 | T2 | Cloudflare infrastructure compromise or insider | Out of scope; no mapping is stored, so a storage leak exposes no personal data |
 | T3 | Master key leak | Kept only as a secret; key rotation procedure |
-| T4 | Missed detection | Normalization, checksums, NER, `block_on_pii` option (recall 81.9%) |
+| T4 | Missed detection | Normalization, checksums, NER, `block_on_pii` option (accuracy in [section 8](#residual)) |
 | T5 | Abusing token restoration through prompt injection | Request-scoped session, no stored mapping (KRPII-01) |
 | T6 | Stolen virtual key | Per-minute rate limit, daily budget (KRPII-07) |
 | T7 | Tampering with or deleting the audit log | Least-privilege access (no append-only guarantee) |
@@ -128,7 +136,7 @@ Cloudflare handles both Worker memory and the master key and must be trusted.
 |---|---|
 | Target | [KrPII Gateway](https://github.com/seoyeon223/krpii): a proxy in front of LLM APIs that replaces Korean personal data with tokens and restores them in the response ([project page]({{ '/en/projects/krpii/' | relative_url }})) |
 | Version assessed | v0.1.0 (2026-05-24) |
-| Fixes in | v0.2.0 (2026-12-15) and later commits |
+| Fixes in | v0.2.0 (2026-12-15) and later commits. The built-in model and the file masking web page, added after the review, were not assessed |
 | Assessment period | December 2026 |
 | Type | Self-assessment of my own project |
 
@@ -154,25 +162,28 @@ Cloudflare handles both Worker memory and the master key and must be trusted.
 
 ## 5. Summary of findings
 
-| ID | Finding | Related | Status |
-|---|---|---|---|
-| [KRPII-01](#krpii-01) | Token mapping stored under a client-supplied request ID | OWASP LLM01, LLM02, LLM05 / CWE-639 | Fixed |
-| [KRPII-02](#krpii-02) | Other occurrences of an already-detected value missed (2 cases) | OWASP LLM02 | Fixed |
-| [KRPII-03](#krpii-03) | Tool-call paths and other fields not scanned | OWASP LLM02 | Fixed |
-| [KRPII-04](#krpii-04) | NER offset unit mismatch | OWASP LLM02 / CWE-135 | Fixed |
-| [KRPII-05](#krpii-05) | Data sent outside during detection | OWASP LLM02 / CWE-201 | Fixed (design limits in §8) |
-| [KRPII-06](#krpii-06) | Vulnerable dependencies; unpinned model and dependencies | OWASP LLM03 / CWE-1395 | Fixed |
-| [KRPII-07](#krpii-07) | Usage limits not enforced (demo key, daily budget) | OWASP LLM10 / CWE-770 | Fixed (design limits in §8) |
-| [KRPII-08](#krpii-08) | Malformed Anthropic streaming response | - | Fixed |
+Severity uses the same criteria as the [Mongle Shop report]({{ '/en/reports/mongle-shop-security-assessment/' | relative_url }}): it assumes the service is run on the public internet, and reflects how easy the attack is (or, for problems that need no attack, how easily they occur) and how much damage it does. Ratings are for the state before the fixes, and section 6 gives the reason for each.
+
+| ID | Finding | Severity | Related | Status |
+|---|---|---|---|---|
+| [KRPII-01](#krpii-01) | Token mapping stored under a client-supplied request ID | High | OWASP LLM01, LLM02, LLM05 / CWE-639 | Fixed |
+| [KRPII-02](#krpii-02) | Other occurrences of an already-detected value missed (2 cases) | Low | OWASP LLM02 | Fixed |
+| [KRPII-03](#krpii-03) | Tool-call paths and other fields not scanned | High | OWASP LLM02 | Fixed |
+| [KRPII-04](#krpii-04) | NER offset unit mismatch | Low | OWASP LLM02 / CWE-135 | Fixed |
+| [KRPII-05](#krpii-05) | Data sent outside during detection | Medium | OWASP LLM02 / CWE-201 | Fixed (design limits in §8) |
+| [KRPII-06](#krpii-06) | Vulnerable dependencies; unpinned model and dependencies | Medium | OWASP LLM03 / CWE-1395 | Fixed |
+| [KRPII-07](#krpii-07) | Usage limits not enforced (demo key, daily budget) | Medium | OWASP LLM10 / CWE-770 | Fixed (design limits in §8) |
+| [KRPII-08](#krpii-08) | Malformed Anthropic streaming response | Low | - | Fixed |
 
 Five further functional and configuration defects are listed in [section 7](#other).
 
 ## 6. Detailed findings
 
-### KRPII-01. Token mapping stored under a client-supplied request ID {#krpii-01}
+### KRPII-01. Token mapping stored under a client-supplied request ID (High) {#krpii-01}
 
 | | |
 |---|---|
+| Severity | **High.** An attacker who matches a request ID and injects a prompt can read another customer's RRN directly. It breaks the isolation between customers. |
 | Location | `src/middleware/auth.ts`, `src/lib/masking.ts`, `src/handlers/*.ts` |
 | Related | OWASP LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure, LLM05 Improper Output Handling / CWE-639 |
 
@@ -224,10 +235,11 @@ Full write-up: [Write-up]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | 
 
 ---
 
-### KRPII-02. Other occurrences of an already-detected value missed {#krpii-02}
+### KRPII-02. Other occurrences of an already-detected value missed (Low) {#krpii-02}
 
 | | |
 |---|---|
+| Severity | **Low.** It is rare: the same value has to appear twice, with a digit attached directly to one of them. |
 | Location | `krpii-detect/src/mask.rs`, `krpii-gateway/src/lib/masking.ts` |
 | Related | OWASP LLM02 |
 | Found by | cargo-fuzz |
@@ -257,10 +269,11 @@ After the first fix, fuzzing found a second problem: `match_indices`, used to fi
 
 ---
 
-### KRPII-03. Tool-call paths and other fields not scanned {#krpii-03}
+### KRPII-03. Tool-call paths and other fields not scanned (High) {#krpii-03}
 
 | | |
 |---|---|
+| Severity | **High.** No attack is needed. In ordinary agent use, customer data in tool results goes to the LLM as is. |
 | Location | `krpii-gateway/src/handlers/openai.ts`, `anthropic.ts` → after the fix, `src/lib/body.ts` |
 | Related | OWASP LLM02 |
 | Found by | Threat modeling (agentic use) |
@@ -305,10 +318,11 @@ Full write-up: [Write-up]({{ '/en/writeups/krpii-tool-result-not-scanned/' | rel
 
 ---
 
-### KRPII-04. NER offset unit mismatch {#krpii-04}
+### KRPII-04. NER offset unit mismatch (Low) {#krpii-04}
 
 | | |
 |---|---|
+| Severity | **Low.** It happens only when an emoji comes before a name, and exposes only part of the name. |
 | Location | `krpii-gateway/src/lib/detection.ts` |
 | Related | OWASP LLM02 / CWE-135 |
 | Found by | While fixing KRPII-03 |
@@ -337,10 +351,11 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 ---
 
-### KRPII-05. Data sent outside during detection {#krpii-05}
+### KRPII-05. Data sent outside during detection (Medium) {#krpii-05}
 
 | | |
 |---|---|
+| Severity | **Medium.** Raw text including RRNs goes to the NER server, and names and addresses go to the LLM during an outage. It affects only `balanced` mode, though, and the recipients are a server I run and the LLM already in use, not an attacker. |
 | Location | `krpii-gateway/src/lib/detection.ts`, `src/lib/guards.ts`, `krpii-ner/app/main.py`, `krpii-ner/fly.toml`, README |
 | Related | OWASP LLM02 / CWE-201 |
 | Found by | Design and documentation review |
@@ -366,7 +381,7 @@ The NER server (Python) counts character positions in code points, and the gatew
 **Remediation**
 
 - Stage 3 was removed from code and documentation. `thorough` now behaves like `balanced` for backward compatibility.
-- Spans found by Stage 1 are overwritten with `#` of the same length before text is sent to the NER server. (Name recall rose from 62.5% to 69.1% after this change.)
+- Spans found by Stage 1 are overwritten with `#` of the same length before text is sent to the NER server. (Name recall on my own synthetic documents rose from 62.5% to 69.1% after this change.)
 - The "data stays in Korea" claim was removed, and the audit log records the actual processing data center (`request.cf.colo`).
 - The NER server compares API keys with `hmac.compare_digest`.
 - NER failure is fail-closed by default. If the NER call fails (connection error, error response), or a `balanced` key has no NER URL configured, the gateway returns 503 `ner_unavailable` and **does not call the upstream**. The audit log records `blocked_reason=ner_unavailable`.
@@ -379,10 +394,11 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 ---
 
-### KRPII-06. Vulnerable dependencies; unpinned model and dependencies {#krpii-06}
+### KRPII-06. Vulnerable dependencies; unpinned model and dependencies (Medium) {#krpii-06}
 
 | | |
 |---|---|
+| Severity | **Medium.** Several advisories were rated high, but I did not reproduce an attack against this service. The 2 critical ones were in development tools. |
 | Location | `krpii-gateway/package.json`, `krpii-detect/Cargo.lock`, `krpii-ner/requirements*.txt`, `krpii-ner/app/ner.py`, `.github/workflows/` |
 | Related | OWASP LLM03 Supply Chain / CWE-1395 |
 | Found by | cargo/npm/pip audit, configuration review (2026-12-15) |
@@ -416,10 +432,11 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 ---
 
-### KRPII-07. Usage limits not enforced {#krpii-07}
+### KRPII-07. Usage limits not enforced (Medium) {#krpii-07}
 
 | | |
 |---|---|
+| Severity | **Medium.** Anyone can use up server resources with the public demo key. The demo does not call an LLM, so financial damage is limited to a stolen virtual key. |
 | Location | `krpii-gateway/src/handlers/echo.ts` (demo), `src/middleware/auth.ts`, `src/lib/budget.ts`, `src/lib/budget-counter.ts` |
 | Related | OWASP LLM10 Unbounded Consumption / CWE-770 |
 | Found by | Comparing configuration values with the code paths that use them |
@@ -458,10 +475,11 @@ The NER server (Python) counts character positions in code points, and the gatew
 
 ---
 
-### KRPII-08. Malformed Anthropic streaming response {#krpii-08}
+### KRPII-08. Malformed Anthropic streaming response (Low) {#krpii-08}
 
 | | |
 |---|---|
+| Severity | **Low.** No personal data leaks; some requests that use Anthropic streaming get an empty response. |
 | Location | `krpii-gateway/src/handlers/anthropic.ts`, `src/lib/sse.ts` |
 | Related | - (availability) |
 | Found by | Comparing with the real Anthropic stream format |
@@ -498,7 +516,7 @@ Not security vulnerabilities, but found and fixed during the assessment.
 
 | Item | Details |
 |---|---|
-| Missed detection | Recall 81.9% on synthetic data; names 69.1%, addresses 0% (fully masked) |
+| Missed detection | On the most neutral test (business documents), the current built-in model has 84.6% recall, with 77% for names and 50% for addresses. The NER server configuration in use at the time of the review has 67.2%, 46% and 1% on the same test (81.9%, 69.1% and 0% on my own synthetic documents). All figures count only fully masked items; every configuration is in the [results table]({{ '/en/projects/krpii/' | relative_url }}#results) |
 | Deliberate evasion | Look-alike characters, numbers written out in Korean, base64 and split messages are not detected. The tool masks personal data pasted by mistake; it is not a DLP against malicious users |
 | Indirect identification | Quasi-identifiers such as age, gender, district and disease are not masked. Output cannot be treated as legally pseudonymized data |
 | Sending to the NER server | `balanced` mode sends names, addresses and context to the NER server in Tokyo (the default for new keys, `fast`, does not). On NER failure the default is to block; only keys with `ner_fail_open` may send unmasked ([KRPII-05](#krpii-05)) |
