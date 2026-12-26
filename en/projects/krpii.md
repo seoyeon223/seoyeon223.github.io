@@ -1,23 +1,28 @@
 ---
 layout: page
-title: KrPII Gateway
+title: KrPII
+description: Design notes for an open-source tool that masks Korean personal data in spreadsheets and text inside the browser, and an LLM proxy built on the same engine.
 permalink: /en/projects/krpii/
 alt_url: /projects/krpii/
 ---
 
-A proxy that sits in front of LLM APIs. It replaces Korean personal data in a prompt with tokens such as `${RRN_001}` and puts the original values back into the response. Existing OpenAI/Anthropic SDKs work by changing only `base_url`.
+An open-source tool that finds and masks names, addresses, phone numbers and resident registration numbers (RRN) in Korean files and text. Drop an Excel, CSV or KakaoTalk chat file on the web page and it produces a masked copy **inside the browser**. The file is never sent anywhere.
+
+[Try it now](https://seoyeon223.github.io/krpii/){: .button} (the page is in Korean)
+
+The same detection engine also powers an LLM proxy, KrPII Gateway. It replaces personal data in a prompt with tokens such as `${RRN_001}` and puts the original values back into the response. Existing OpenAI/Anthropic SDKs work by changing only `base_url`.
+
+![The file masking web page. In a made-up order list, the customer, phone and address columns are replaced with labels such as [이름1] (name 1), and each value found can be switched on or off on the right]({{ '/assets/img/krpii-web.png' | relative_url }})
 
 - GitHub: [seoyeon223/krpii](https://github.com/seoyeon223/krpii)
 - Security assessment report: [KrPII Gateway Security Assessment Report]({{ '/en/reports/krpii-security-assessment/' | relative_url }})
 - Original review notes: [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md) (Korean)
 - Benchmark: [benchmark/](https://github.com/seoyeon223/krpii/tree/main/benchmark)
 
-![Terminal demo: resident registration, phone and card numbers in a prompt are replaced with tokens before reaching the LLM, then restored in the response]({{ '/assets/img/krpii-demo.svg' | relative_url }})
-
 | Period | May 2026 – Dec 2026 |
-| Type | Personal project, open source (MIT) |
+| Type | Personal project, open source (code MIT, built-in model CC BY-SA 4.0) |
 | Use of AI | Used |
-| Stack | Rust (WebAssembly), TypeScript (Hono, Cloudflare Workers · KV · D1), Python (FastAPI, KoELECTRA) |
+| Stack | Rust (WebAssembly), TypeScript (Hono, Cloudflare Workers · KV · D1, Vite), Python (PyTorch, ONNX, FastAPI) |
 | Testing tools | proptest, cargo-fuzz, fast-check, CodeQL, gitleaks, zizmor, cargo/npm/pip audit |
 
 Contents
@@ -29,9 +34,9 @@ Contents
 
 ## Why I built it
 
-People sometimes paste text containing customer names, resident registration numbers (RRN) or phone numbers straight into an LLM at work. I wanted to build a tool that masks that data before it is sent.
+People sometimes paste text containing customer names, resident registration numbers or phone numbers straight into an LLM at work. I wanted to build a tool that masks that data before it is sent.
 
-When I measured Microsoft Presidio on Korean data, recall was 36.4% with its Korean recognizers enabled. It caught almost no mobile numbers (1.0%) or bank account numbers (6.2%).
+Existing tools fell short in two ways. Even with a Korean model and its Korean recognizers enabled, Microsoft Presidio found only 47% of names in business documents and almost no bank account numbers (1%). And uploading a file to another server in order to mask it causes the very transfer the masking is meant to prevent. So the goal was an engine small enough to do all the work inside a browser or a proxy.
 
 ## My role
 
@@ -45,8 +50,57 @@ When I measured Microsoft Presidio on Korean data, recall was 36.4% with its Kor
 |---|---|---|
 | `krpii-detect` | Rust → WASM | Stage 1 detector: normalization, regex, checksums, context keywords |
 | `krpii-gateway` | TypeScript (Hono) / Cloudflare Workers | Auth, body scanning, masking, upstream call, restoration, audit log |
-| `krpii-ner` | Python (FastAPI + KoELECTRA) / Fly.io Tokyo | Stage 2: names, addresses, organizations (optional) |
-| `benchmark` | Python, Node | Synthetic dataset, Presidio comparison, evasion tests |
+| `krpii-ner-ko` | ONNX (15.5 MB) / Worker and browser | Stage 2: fine-tuned built-in model for names and addresses |
+| `krpii-web` | TypeScript (Vite) / browser | File masking web page, using the gateway's detection code as is |
+| `krpii-ner` | Python (FastAPI + KoELECTRA) / Fly.io Tokyo | Alternative Stage 2: a server that detects names, addresses and organizations |
+| `benchmark` | Python, Node | Synthetic dataset, comparison with ko-pii and Presidio, evasion tests |
+
+The web page and the gateway share their detection code. The page imports the gateway's `detection.ts` directly, so a change to a rule or the model reaches both at the next build.
+
+## File masking web page
+
+### Detection inside the browser
+
+- The rule engine (Rust, WASM), the model inference engine (WASM), the model and the tokenizer are downloaded once, about 17 MB in total. After that the page works offline.
+- Detection runs in Web Workers: one fewer than the number of CPU cores, up to 4, each taking batches of about 600 characters. WASM is compiled once on the main thread and the compiled module is passed to the workers.
+- Cells with the same content and header are checked only once.
+- If any worker fails, the whole job fails, so nobody downloads a file that was only partly checked.
+
+### Keeping the file from leaving
+
+The code sends nothing, and the browser is also told to block any attempt.
+
+- The CSP uses `default-src 'none'` and `connect-src 'self'`, so the page cannot send requests to other servers. It uses no external fonts, analytics or CDN.
+- GitHub Pages does not allow custom response headers, so a worker started from a separate file would not get the page's CSP. Workers are created from a blob instead, which makes them inherit it.
+- The downloadable single-file version uses `connect-src 'none'` and allows scripts and styles only by SHA-256 hash.
+- File contents are only ever inserted as text; `innerHTML` is not used.
+
+### Building context for tables
+
+A table cell often holds only a value such as `110-123-456789`, which suits neither rules nor models that rely on the surrounding sentence.
+
+- Columns with headers such as "customer", "contact" or "delivery address" are masked as a whole, without relying on the model.
+- In other columns the header is prepended before checking (`refund account: 110-…`), because account numbers need nearby words to be recognized.
+- Even when the header says nothing, a column with 5 or more values is treated as one type if at least 70% of its cells are entirely that type.
+- A name of three or more characters from a name column is also masked when it appears again in notes or comments. Names that are only the model's guess are not propagated, since a mistake would spread.
+- `010-1234-5678`, `01012345678` and `1012345678` (Excel dropped the leading zero) count as the same number and get the same label.
+
+### Editing Excel files
+
+Reading and rewriting a workbook with an Excel library tends to lose formatting and charts, so the page unzips the `.xlsx` and edits the XML directly. Original values remain in many places even after a cell is changed, so these are handled too.
+
+| Action | Where |
+|---|---|
+| Found and masked | Cells, text in formulas, comments and their authors, drop-down lists, filter criteria, links, headers and footers, shapes, charts |
+| Emptied | Shared strings no cell uses (where deleted values remain); author, company and title in document properties |
+| Removed | Pivot caches, external workbook caches, custom XML |
+| Reported only | Sheet names (renaming breaks formulas), images, embedded objects |
+
+The finished file is opened again and all of its XML is searched for the masked values (3 or more characters; 8 or more digits for numbers). If any remain, the page shows a warning.
+
+## LLM gateway
+
+![Terminal demo: resident registration, phone and card numbers in a prompt are replaced with tokens before reaching the LLM, then restored in the response]({{ '/assets/img/krpii-demo.svg' | relative_url }})
 
 ### Lifecycle of one request
 
@@ -55,7 +109,7 @@ When I measured Microsoft Presidio on Korean data, recall was 36.4% with its Kor
 2. Limits        per-key rate limit
 3. Request ID    generated on the server with crypto.randomUUID() (client header is ignored)
 4. Body scan     walk the whole request JSON and collect strings and numbers to check
-5. Detection     Stage 1 (WASM, inside the Worker) → Stage 2 (NER server, balanced mode only; 503 if it fails)
+5. Detection     Stage 1 (WASM, inside the Worker) → Stage 2 (built-in model or NER server, balanced mode only; 503 if it fails)
 6. Masking       one MaskingSession per request issues tokens
 7. Budget        budgeted keys only: reserve the maximum cost in a Durable Object, 429 if over
 8. Upstream      only the masked body goes to OpenAI / Anthropic
@@ -68,7 +122,8 @@ When I measured Microsoft Presidio on Korean data, recall was 36.4% with its Kor
 | Mode | Behavior | Does text leave the Worker during detection? |
 |---|---|---|
 | `fast` | Stage 1 only | No |
-| `balanced` | Stage 1 + NER | Text with Stage 1 numbers blanked out goes to the NER server |
+| `balanced` + built-in model | Stage 1 + krpii-ner-ko | No |
+| `balanced` + NER server | Stage 1 + KoELECTRA | Text with Stage 1 numbers blanked out goes to the NER server |
 | `thorough` | Same as `balanced` | Used to be Stage 3 (detection by an external LLM); removed, see below |
 
 ## Stage 1: number detection (Rust → WASM)
@@ -107,24 +162,47 @@ Look-alike characters (O→0), numbers written out in Korean and base64 are deli
 | Business registration number | `XXX-XX-XXXXX` | Checksum **must pass** | 10-digit numbers are common; a failing one is probably something else |
 | Corporate registration number | 13 digits | Checksum **and** a context keyword | The checksum passes by chance about 1 in 10 |
 | Credit card | 4-4-4-4 (consistent separators), AMEX 4-6-5, 15–16 digits | Luhn must pass | The old pattern matched date-shaped order numbers like `20251215-6399065` |
-| Bank account | 2–4 hyphenated digit groups, or 10–14 digits | 10–14 digits total + context keyword required | Grouping differs by bank (KB 6-2-6, Woori 4-3-6, KakaoBank 4-2-7 …) |
-| Driver's license, health insurance | Format | Context keyword required | Format alone cannot tell them from other numbers |
+| Bank account | Digit groups joined by hyphens or spaces, or 10–14 digits | 10–14 digits total + a context keyword or an adjacent bank name required | Grouping differs by bank (KB 6-2-6, Woori 4-3-6, KakaoBank 4-2-7 …) |
+| Driver's license | `11-21-123456-89`, or the old format `서울 99-123456-01` | No keyword needed for 12 hyphenated digits (region code 11–28) or a leading region name; otherwise required | These two groupings are unusual and rarely overlap with other numbers |
+| Health insurance | Format | Context keyword required | Format alone cannot tell it from other numbers |
 | Passport | Old `M12345678`, new `M123A4567` | No alphanumeric before or after; keyword raises confidence | |
 | Mobile, landline, email, IPv4 | Format | Format only | Landline: 02, area codes 031–064, 070 |
 
-- **Context keywords** are searched within 30 bytes (UTF-8, about 10 Hangul characters) on each side of the candidate. Bank short names like "우리" (also "we"), "하나" (also "one") and "국민" were removed from the keyword list because they matched ordinary words.
+- **Context keywords** are searched within 30 bytes (UTF-8, about 10 Hangul characters) on each side of the candidate. In conversations the number often comes a sentence or two after "what is your account number?", so for accounts only the window widens to 120 bytes before and 60 after, unless another label such as "order number" comes right before it. Together with support for spaced formats, this raised account recall in dialogue (KDPII test) from 40% to 99%. Bank short names like "우리" (also "we"), "하나" (also "one") and "국민" were removed from the keyword list because they matched ordinary words.
 - **Confidence**: 0.70 for format only, 0.75 for a failed checksum, 0.95 for a passed checksum, 0.99 with a keyword.
 - **Overlaps**: if one span matches several types, only the highest-priority one is kept (RRN > ARN > corporate > card > business > … > IP).
 - **Offset units**: Rust counts UTF-8 bytes and JavaScript counts UTF-16 code units. Hangul is 3 bytes in UTF-8, so positions are converted to UTF-16 at the WASM boundary.
 - If the WASM module is not initialized, the request is rejected (fail-closed). There is deliberately no TypeScript fallback detector, so no path sends unscanned text.
 
-## Stage 2: names and addresses (NER server)
+## Stage 2: names and addresses
 
 ### Why NER
 
-Names have no fixed shape and no checksum. A rule like "one-character surname + two characters" would also match ordinary words such as "이번 주" (this week), "정말" (really) or "김치찌개" (kimchi stew). A named-entity recognition (NER) model judges from context instead. Name recall was 0% with Stage 1 alone and 69.1% with NER added.
+Names have no fixed shape and no checksum. A rule like "one-character surname + two characters" would also match ordinary words such as "이번 주" (this week), "정말" (really) or "김치찌개" (kimchi stew). A named-entity recognition (NER) model judges from context instead. On my own synthetic documents, name recall was 0% with Stage 1 alone, 69.1% with the NER server and 92.6% with the current built-in model.
 
-### Model and server
+### Built-in model: krpii-ner-ko
+
+At first NER ran only as a separate server, which meant text had to leave for that server. To avoid this I added a small model that runs inside the Worker and the browser. It is the public newmean-ai/pii large model (Apache-2.0), fine-tuned for 3 epochs on about 60,000 Korean sentences. It is 15.5 MB, and training took about 50 minutes on 4 CPU cores.
+
+- **Quantization-aware training**: the shipped model stores weights in 4 bits, in blocks of 32. Training also rounds the weights to 4 bits on every forward pass, and passes gradients through as if there had been no rounding (a straight-through estimator). This is meant to reduce the accuracy lost when a model is quantized only after training. The embeddings were frozen.
+- **Keeping existing abilities (knowledge distillation)**: the original model separates many types besides names and addresses. Labeled tokens are trained toward the label, and the rest toward the original model's predicted probabilities, so that it keeps its judgment on the other types.
+- **Name swapping**: news sentences (KLUE-NER) contain many famous names. Copies with the names replaced were added so that the model does not memorize particular names.
+- **Same input as in deployment**: the gateway covers numbers found by Stage 1 with `#` before calling the model. Numbers were covered the same way in 85% of the dialogue and synthetic training sentences.
+- **Context-dependent threshold**: a name is accepted based on the gap between its name score and its "not a name" score. The gap must be at least 0 when a label such as "name:" comes before it or an honorific after it, 1 when it looks like a surname plus two characters, and 2 otherwise. These values were chosen on held-out sentences, not on the test data.
+- **Not checking the same text twice**: chat clients resend the whole conversation every time, so the total amount checked would grow with the square of its length. The gateway keeps results in memory for a while, storing only an HMAC-SHA256 value and positions, never the text. Each virtual key has its own entries; sharing them would let response times reveal whether another user had sent the same text.
+- **Cost**: about 0.85 ms of CPU time per character, or 0.9 seconds per 1,000. The gateway accepts up to 24,000 characters per request and needs a paid Workers plan.
+
+I compared it with the previous built-in model on real news and review sentences (KLUE): 841 sentences with names replaced by random ordinary names, and 667 sentences without names.
+
+| | Previous built-in model (newmean small) | krpii-ner-ko |
+|---|---|---|
+| Name recall | 69.3% | **93.6%** |
+| Name precision | 91.9% | **98.5%** |
+| Sentences without names that were wrongly masked | 8.8% | **4.3%** |
+
+The test sentences were not used for training, but other sentences from the same dataset were, so this test favors krpii-ner-ko.
+
+### NER server: KoELECTRA
 
 - Model: `Leo97/KoELECTRA-small-v3-modu-ner` (tag set of the National Institute of Korean Language's Modu corpus).
 - Only `PS` (person) → `PERSON`, `LC` (location) → `ADDRESS` and `OG` (organization) → `ORGANIZATION` are used; dates, quantities and other labels are ignored.
@@ -134,11 +212,11 @@ Names have no fixed shape and no checksum. A rule like "one-character surname + 
 - The model is pinned to a Hugging Face commit hash and loaded from `safetensors` only; pickle (`pytorch_model.bin`) can run code on load.
 - Regex-based domain rules run alongside: patient IDs, prescription numbers, clinical trial IDs (NCT, KCT), diagnosis codes (only near medical keywords), loan numbers and crypto wallet addresses.
 
-### Why a separate server, and what it costs
+### What using the NER server costs
 
-Workers have a 128 MB memory limit and cannot run Python or PyTorch, so NER runs separately on Fly.io. In `balanced` mode text therefore leaves the gateway for a server in Tokyo. This is handled as follows:
+Workers have a 128 MB memory limit and cannot run the Python and PyTorch this model needs, so KoELECTRA runs separately on Fly.io. With the NER server, text therefore leaves the gateway for a server in Tokyo. This is handled as follows:
 
-- **Data minimization**: numbers already found by Stage 1 are overwritten with `#` of the same length before sending. Because the length is unchanged, offsets returned by NER apply directly to the original. (Blanking them also raised name recall from 62.5% to 69.1%.)
+- **Data minimization**: numbers already found by Stage 1 are overwritten with `#` of the same length before sending. Because the length is unchanged, offsets returned by NER apply directly to the original. (Blanking them also raised this server's name recall from 62.5% to 69.1%.)
 - **Call count**: texts in one request body are joined with blank lines and sent in a single call per request (in batches of up to 90,000 characters). Calling per value would turn one tool-heavy request into hundreds of network calls. Matches that cross a join boundary are dropped.
 - **Offset units**: Python counts code points and JavaScript counts UTF-16 units. With an emoji (outside the BMP) earlier in the text, positions shifted and part of a name stayed visible. Offsets are now converted to UTF-16, and a match is dropped if the text at the converted position differs from what NER returned.
 - **Failure mode**: a 5-second timeout; if NER fails, the gateway returns 503 by default and does not send the request to the LLM (fail-closed). It was originally partial fail-open (continue with Stage 1 results only), but a failed request is better than names and addresses leaking, so I changed it. The NER server also reports model errors as 503 instead of 200. If availability matters more, a virtual key can opt back in with `ner_fail_open`.
@@ -205,9 +283,10 @@ Reproduction, remediation and verification for all 8 are in the [security assess
 
 | Area | Contents |
 |---|---|
-| Rust | 39 unit tests, 10 property-based tests (proptest), 2 doc tests |
-| Gateway | 80: isolation 5, tool paths / body traversal 19, property-based 6 (fast-check), masking 19, abuse limits/stream/budget 23, NER failure 7, key issuing 1 |
-| NER | 16 |
+| Rust | 42 unit tests, 10 property-based tests (proptest), 2 doc tests |
+| Gateway | 105: isolation, tool paths and body traversal, property-based (fast-check), masking, abuse limits/stream/budget, NER failure, built-in model and result reuse, Gemini, key issuing |
+| Web page | 23, including masking Excel, CSV and text files with the real model |
+| NER server | 16 |
 | Fuzzing | 2 cargo-fuzz targets; after the fixes, 700k–950k executions per target with no findings. Failing inputs are kept as seeds and run first |
 | CI | 14 GitHub Actions checks; cargo/npm/pip audit, CodeQL, gitleaks and zizmor also run weekly |
 
@@ -215,24 +294,37 @@ Property-based tests check rules such as "masking then restoring returns the ori
 
 ## Results
 
-Measured on a synthetic dataset (600 documents, 1,315 personal data items, 538 PII-like numbers). The generator uses a fixed seed, and data and scoring code are in the repository.
+### Comparison with other tools
 
-| | Stage 1 | Stage 1 + NER | Presidio default | Presidio + Korean recognizers |
+I compared KrPII with [ko-pii](https://github.com/Marker-Inc-Korea/ko-pii) and Presidio on data published by other research teams. Values are **recall / precision**. Recall is the share of personal data masked without leaving a single character; precision is the share of masked text that really was personal data.
+
+| Test | KrPII built-in model (15.5 MB) | ko-pii default (rules) | ko-pii + Veil model (143 MB) | Presidio + Korean model |
 |---|---|---|---|---|
-| Recall | 57.8% | 81.9% | 24.9% | 36.4% |
-| Precision | 98.6% | 97.7% | 85.9% | 89.1% |
-| False positives (order numbers etc.) | 2.0% | 2.0% | 9.1% | 11.2% |
+| Business documents (K-PII-Bench, synthetic) | 84.6% / 98.0% | 78.0% / 89.0% | **97.1% / 99.3%** | 53.8% / 89.0% |
+| Everyday and support dialogue (KDPII) | 89.3% / 94.6% | 61.4% / 87.6% | **94.4% / 98.2%** | 67.4% / 81.4% |
+| Ordinary names in news and reviews (KLUE) | 93.6% / 98.5% | 33.7% / 73.3% | **95.1% / 99.3%** | 79.9% / 96.2% |
 
-| Type | Stage 1 | Stage 1 + NER | Presidio + Korean recognizers |
+- **ko-pii with the Veil model is the most accurate.** KrPII finds more and wrongly masks less than the rule-based ko-pii default, and its model is small enough to run inside a browser and a Cloudflare Worker.
+- K-PII-Bench is the most neutral test. KDPII and KLUE favor KrPII, because its built-in model was trained on other sentences from the same datasets.
+- On K-PII-Bench, KrPII fully masked only 50% of addresses and 77% of names. These are its weakest points.
+- I originally measured Presidio with an English model and published 3.1% for names and 1.0% for mobile numbers. Those figures do not represent its Korean performance, so I measured again with a Korean model and replaced them.
+
+### Results by stage
+
+I measured the effect of each stage on my own synthetic dataset (600 documents, 1,315 personal data items, 538 PII-like numbers). The rules were tuned on this data, so the numbers favor KrPII. The generator uses a fixed seed, and data and scoring code are in the repository.
+
+| | Stage 1 | Stage 1 + NER server | Stage 1 + built-in model |
 |---|---|---|---|
-| RRN, alien and business registration, passport | 100% | 100% | 100% |
-| Mobile phone | 100% | 100% | 1.0% |
-| Bank account | 100% | 100% | 6.2% |
-| Credit card | 100% | 100% | 62.5% |
-| Name | 0% | 69.1% | 3.1% |
-| Address (fully masked) | 0% | 0% | 0% |
+| Recall | 57.8% | 81.9% | **97.4%** |
+| Precision | 98.6% | 97.7% | **99.2%** |
+| False positives (order numbers etc.) | 2.0% | 2.0% | 2.0% |
+| Recall, numbers and email | 100% | 100% | 100% |
+| Recall, names | 0% | 69.1% | 92.6% |
+| Recall, addresses (fully masked) | 0% | 0% | 100% |
 
 Some rules were changed based on these measurements: adding per-bank account formats raised account recall from 40.6% to 100%, and fixing the card pattern that matched date-shaped order numbers and the bank keywords that matched common words lowered the false-positive rate from 4.8% to 2.0%.
+
+### Evasion test
 
 In the evasion test (10 techniques), zero-width characters, full-width digits, changed separators and inserted spaces went from 0% to 100% after normalization. Look-alike characters, numbers written out in Korean, base64 and split messages remain at 0%.
 
@@ -240,8 +332,9 @@ In the evasion test (10 techniques), zero-width characters, full-width digits, c
 
 - It does not catch deliberate hiding (look-alike characters, numbers written out in Korean, base64, splitting across messages). It is meant for personal data pasted by mistake.
 - It does not handle combinations such as age, gender and district that can identify a person together even though none is personal data alone.
-- Addresses are never fully masked: NER finds the city and district but leaves the street and unit number. 13-digit barcodes starting with `880` are sometimes detected as RRNs.
-- In `balanced` mode, names, addresses and context are sent to the NER server in Tokyo (the default for new keys, `fast`, does not). Keys with `ner_fail_open` set may send names and addresses unmasked when NER fails.
+- Even the built-in model fully masked only 50% of addresses in the neutral business document test, and it sometimes takes foreign place names or brands for personal names. The NER server finds the city and district but leaves the street and unit number. 13-digit barcodes starting with `880` are sometimes detected as RRNs.
+- In `balanced` mode with the NER server, names, addresses and context are sent to the NER server in Tokyo (the default for new keys, `fast`, does not). Keys with `ner_fail_open` set may send names and addresses unmasked when NER fails.
 - Budget costs are price-table estimates, and calls that use the real key directly, bypassing the gateway, are not limited.
-- Text inside images and PDFs is not scanned.
-- Numbers are from synthetic data, and testing used mock servers rather than live LLM APIs.
+- Text inside images and PDFs is not scanned. The web page also cannot process `.xls`, `.xlsm` or password-protected files.
+- The accuracy of the web page with its table rules included has not been measured yet.
+- I have not been able to measure on real customer documents. The gateway was tested only against mock servers, not live LLM APIs.

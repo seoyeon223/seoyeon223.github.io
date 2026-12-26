@@ -14,6 +14,7 @@ highlights:
   - title: 3-month developer internship at an AI Box company
 writeups_intro: Issues I found, how I reproduced them, and how they were fixed.
 more_label: Read more
+try_label: Try it now
 reports_status: Coming soon
 reports:
   - title: "Mongle Shop: Penetration Test Report on an AI-Built Store and Chatbot"
@@ -31,10 +32,11 @@ tools:
     url: /en/projects/sinkscope/
     summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then sends a harmless attack to see whether it really breaks. The code is private.
     tags: [In progress, Python, Taint Analysis, MCP, Prompt Injection, Docker]
-  - name: KrPII Gateway
+  - name: KrPII
     url: /en/projects/krpii/
-    summary: A proxy that masks Korean personal data before a prompt reaches an LLM API and restores it in the response. I fixed 8 issues found while reviewing it.
-    tags: [Rust → WASM, Cloudflare Workers, Prompt Injection, Fuzzing]
+    try_url: https://seoyeon223.github.io/krpii/
+    summary: A tool that masks Korean personal data in Excel, CSV and KakaoTalk files inside the browser, without sending the file anywhere. The same engine powers a proxy that masks prompts sent to an LLM. I fixed 8 issues found while reviewing it.
+    tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
   - name: LatticeBench
     url: /en/projects/latticebench/
     summary: Research measuring what the lattice-based hash SWIFFT costs inside a zero-knowledge proof (STARK), compared with Keccak and Poseidon2.
