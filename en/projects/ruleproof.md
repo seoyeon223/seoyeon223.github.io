@@ -31,9 +31,9 @@ Contents
 
 ## Why I built it
 
-My earlier tools, [sinkscope]({{ '/en/projects/sinkscope/' | relative_url }}) and [CanaryProof]({{ '/en/projects/canaryproof/' | relative_url }}), sweep many open-source projects to find ones that may be vulnerable. Security consulting works the other way around. The target is one service chosen by the client, and the job is to attack it **broadly and deeply**, then say what to fix and in what order.
+My earlier tool, [sinkscope]({{ '/en/projects/sinkscope/' | relative_url }}), sweeps many open-source projects to find ones that may be vulnerable. Security consulting works the other way around. The target is one service chosen by the client, and the job is to attack it **broadly and deeply**, then say what to fix and in what order.
 
-| | sinkscope, CanaryProof | ruleproof |
+| | sinkscope | ruleproof |
 |---|---|---|
 | Target | Many open-source projects | One authorized service |
 | Question | Which of these might be vulnerable? | What must this service fix? |

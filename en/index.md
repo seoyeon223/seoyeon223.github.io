@@ -29,12 +29,8 @@ tools:
     tags: [In progress, Python, Playwright, Docker, DAST]
   - name: sinkscope
     url: /en/projects/sinkscope/
-    summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then confirms it with a harmless canary. (In progress)
-    tags: [Python, Taint Analysis, MCP, Prompt Injection, Docker]
-  - name: CanaryProof
-    url: /en/projects/canaryproof/
-    summary: A tool that checks open-source AI agent software for vulnerabilities by actually attacking it in an isolated environment. In development; the code is still private.
-    tags: [In progress, Python, Semgrep, Docker, MCP]
+    summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then sends a harmless attack to see whether it really breaks. The code is private.
+    tags: [In progress, Python, Taint Analysis, MCP, Prompt Injection, Docker]
   - name: KrPII Gateway
     url: /en/projects/krpii/
     summary: A proxy that masks Korean personal data before a prompt reaches an LLM API and restores it in the response. I fixed 8 issues found while reviewing it.

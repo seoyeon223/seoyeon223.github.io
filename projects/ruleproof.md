@@ -31,9 +31,9 @@ alt_url: /en/projects/ruleproof/
 
 ## 만든 이유
 
-앞서 만든 [sinkscope]({{ '/projects/sinkscope/' | relative_url }})와 [CanaryProof]({{ '/projects/canaryproof/' | relative_url }})는 오픈소스 여러 개를 훑으며 취약점이 있을 만한 것을 찾습니다. 보안 컨설팅은 방향이 반대입니다. 대상은 의뢰받은 서비스 하나로 정해져 있고, 그 서비스를 **넓고 깊게** 공격한 뒤 고칠 것을 순서대로 알려 줘야 합니다.
+앞서 만든 [sinkscope]({{ '/projects/sinkscope/' | relative_url }})는 오픈소스 여러 개를 훑으며 취약점이 있을 만한 것을 찾습니다. 보안 컨설팅은 방향이 반대입니다. 대상은 의뢰받은 서비스 하나로 정해져 있고, 그 서비스를 **넓고 깊게** 공격한 뒤 고칠 것을 순서대로 알려 줘야 합니다.
 
-| | sinkscope, CanaryProof | ruleproof |
+| | sinkscope | ruleproof |
 |---|---|---|
 | 대상 | 오픈소스 여러 개 | 허가받은 서비스 하나 |
 | 질문 | 이 중 어디에 취약점이 있을까 | 이 서비스에서 무엇을 고쳐야 할까 |
