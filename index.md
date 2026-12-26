@@ -7,7 +7,7 @@ description: 웹과 AI 에이전트의 취약점을 찾아 증명하고, 고칠 
 email_label: 이메일 보내기
 highlights_label: 주요 실적
 highlights:
-  - title: 취약점 9건 제보, 1건 패치 완료
+  - title: 취약점 6건 제보, 1건 패치 완료
   - title: taOS SSRF
     detail: GHSA-24p3-9rhr-5qmg · CVE 요청 중
     url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
@@ -22,7 +22,7 @@ reports:
     summary: 보안 요구 없이 LLM으로만 만든 서비스에서 재현한 취약점 18건, 찾은 방법, LLM으로만 개발하면 위험한 이유
   - title: KrPII Gateway 보안 진단 보고서
     url: /reports/krpii-security-assessment/
-    summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
+    summary: 점검 범위와 방법, 발견 사항 8건(높음 2, 중간 3, 낮음 3)의 재현·조치·검증, 남은 위험
 tools:
   - name: ruleproof
     url: /projects/ruleproof/
@@ -35,7 +35,7 @@ tools:
   - name: KrPII
     url: /projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
-    summary: 엑셀, CSV, 카카오톡 대화 속 한국어 개인정보를 브라우저 안에서 가리는 도구입니다. 파일은 전송되지 않습니다. 같은 엔진으로 LLM에 보내는 프롬프트를 가리는 프록시도 만들었고, 점검하면서 찾은 문제 8건을 고쳤습니다.
+    summary: 하나의 탐지 엔진, 두 가지 사용법. 한국어 개인정보를 파일에서도, LLM에 보내는 프롬프트에서도 가립니다. 이름·주소 모델이 15.5MB로 작아 브라우저 안에서 돌고, 파일을 어디로도 보내지 않습니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
     tags: [Rust → WASM, 온디바이스 NER, Cloudflare Workers, Prompt Injection, Fuzzing]
   - name: LatticeBench
     url: /projects/latticebench/

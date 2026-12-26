@@ -7,7 +7,7 @@ description: I find and prove vulnerabilities in web apps and AI agents, and del
 email_label: Send email
 highlights_label: Highlights
 highlights:
-  - title: 9 vulnerabilities reported, 1 patched
+  - title: 6 vulnerabilities reported, 1 patched
   - title: taOS SSRF
     detail: GHSA-24p3-9rhr-5qmg · CVE requested
     url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
@@ -22,7 +22,7 @@ reports:
     summary: 18 vulnerabilities reproduced in a service built by an LLM with no security requirements, how I found them, and why developing with an LLM alone is risky
   - title: KrPII Gateway Security Assessment Report
     url: /en/reports/krpii-security-assessment/
-    summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
+    summary: Scope and methods; reproduction, remediation and verification for 8 findings (2 high, 3 medium, 3 low); residual risks
 tools:
   - name: ruleproof
     url: /en/projects/ruleproof/
@@ -35,7 +35,7 @@ tools:
   - name: KrPII
     url: /en/projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
-    summary: A tool that masks Korean personal data in Excel, CSV and KakaoTalk files inside the browser, without sending the file anywhere. The same engine powers a proxy that masks prompts sent to an LLM. I fixed 8 issues found while reviewing it.
+    summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
     tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
   - name: LatticeBench
     url: /en/projects/latticebench/
