@@ -23,8 +23,8 @@ reports:
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
 tools:
-  - name: ruleproof
-    url: /en/projects/ruleproof/
+  - name: rulebreach
+    url: /en/projects/rulebreach/
     summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. The code is private.
     tags: [In progress, Python, Playwright, Docker, DAST]
   - name: sinkscope

@@ -1,8 +1,9 @@
 ---
 layout: page
-title: ruleproof
-permalink: /en/projects/ruleproof/
-alt_url: /projects/ruleproof/
+title: rulebreach
+permalink: /en/projects/rulebreach/
+alt_url: /projects/rulebreach/
+redirect_from: /en/projects/ruleproof/
 ---
 
 A security assessment tool that attacks **one** authorized service in many ways and reports what needs fixing. It covers web apps, APIs, and AI features built into web apps, such as chatbots and agents. After a fix, it sends the same attacks again to check that they are really blocked.
@@ -33,7 +34,7 @@ Contents
 
 My earlier tool, [sinkscope]({{ '/en/projects/sinkscope/' | relative_url }}), sweeps many open-source projects to find ones that may be vulnerable. Security consulting works the other way around. The target is one service chosen by the client, and the job is to attack it **broadly and deeply**, then say what to fix and in what order.
 
-| | sinkscope | ruleproof |
+| | sinkscope | rulebreach |
 |---|---|---|
 | Target | Many open-source projects | One authorized service |
 | Question | Which of these might be vulnerable? | What must this service fix? |
@@ -49,7 +50,7 @@ My earlier tool, [sinkscope]({{ '/en/projects/sinkscope/' | relative_url }}), sw
 | Dynamic analysis (DAST) | Attacks a running service and reads the responses | Keeps only attacks that worked | Misses screens it never reached and flaws that do not show in a response |
 | Inside observation (IAST) | Also watches what happens inside the service during an attack | Confirms flaws that do not show in a response | You must be able to run the service yourself |
 
-ruleproof is mainly dynamic. It uses source code only as a hint for addresses and input names, and adds inside observation on top.
+rulebreach is mainly dynamic. It uses source code only as a hint for addresses and input names, and adds inside observation on top.
 
 ### Injection
 
@@ -87,7 +88,7 @@ A control is a normal request to compare with. If the same result also appears i
 
 ## Architecture
 
-![The flow: write down the authorized scope, start a copy with no internet access, compare normal use with the attack to reach a verdict, then retest with the same attacks after the fix]({{ '/assets/img/ruleproof-flow-en.svg' | relative_url }})
+![The flow: write down the authorized scope, start a copy with no internet access, compare normal use with the attack to reach a verdict, then retest with the same attacks after the fix]({{ '/assets/img/rulebreach-flow-en.svg' | relative_url }})
 
 | Step | What it does |
 |---|---|
@@ -150,7 +151,7 @@ The target's code is not modified. When a flaw is confirmed, that statement beco
 
 ### 4) Reach features behind earlier screens
 
-A request to complete an order is refused unless it goes through the cart and the address first. A tool that sends one request at a time cannot see flaws beyond that point. So for each attack, ruleproof logs in again, repeats the earlier steps and reads fresh one-time values. It also checks whether a value entered in one step causes trouble in the final order.
+A request to complete an order is refused unless it goes through the cart and the address first. A tool that sends one request at a time cannot see flaws beyond that point. So for each attack, rulebreach logs in again, repeats the earlier steps and reads fresh one-time values. It also checks whether a value entered in one step causes trouble in the final order.
 
 ### 5) Test AI features as if the model has already been fooled
 
@@ -230,7 +231,7 @@ All of them concern settings and login protection. There were no false injection
 | Found at first (Dec 24) | 6 | 9 | 5 | 20 |
 | Remaining in the latest code (Dec 26) | 1 | 6 | 4 | 11 |
 
-The [write-up]({{ '/en/writeups/ruleproof-auditing-my-own-projects/' | relative_url }}) explains why the code ended up that way and how to fix each issue.
+The [write-up]({{ '/en/writeups/rulebreach-auditing-my-own-projects/' | relative_url }}) explains why the code ended up that way and how to fix each issue.
 
 ## Limitations
 

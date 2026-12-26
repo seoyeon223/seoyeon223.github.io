@@ -23,8 +23,8 @@ reports:
     url: /reports/krpii-security-assessment/
     summary: 점검 범위와 방법, 발견 사항 8건의 재현·조치·검증, 남은 위험
 tools:
-  - name: ruleproof
-    url: /projects/ruleproof/
+  - name: rulebreach
+    url: /projects/rulebreach/
     summary: 허가받은 서비스 하나를 격리된 복제본에서 공격 85종으로 점검하고, 고칠 것과 재점검 결과를 보고서로 알려 주는 도구입니다. 코드는 비공개입니다.
     tags: [진행 중, Python, Playwright, Docker, DAST]
   - name: sinkscope
