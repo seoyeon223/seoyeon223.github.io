@@ -23,6 +23,10 @@ reports:
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings; residual risks
 tools:
+  - name: ruleproof
+    url: /en/projects/ruleproof/
+    summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. The code is private.
+    tags: [In progress, Python, Playwright, Docker, DAST]
   - name: sinkscope
     url: /en/projects/sinkscope/
     summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then confirms it with a harmless canary. (In progress)
