@@ -16,8 +16,9 @@ A tool that reads the source code of an AI agent and finds **where a value chose
 
 **Summary**
 
-- On 11 cases from published CVEs, it found a path from the affected tool to the dangerous function in every one. On the same cases Semgrep found 3, Bandit 1 and CodeQL 0. However, **I improved the tool while looking at these 11 cases**, so this is not a general detection rate.
-- Reading code shows **whether** a check exists, but not whether the check is **good enough**. So a separate step calls the tool and attacks it, and when the attack is stopped, tries to get around the check.
+- On 11 cases from published CVEs, it found a path from the affected tool to the dangerous function in every one. On the same cases Semgrep found 5, Bandit 2 and CodeQL 0. However, **I improved the tool while looking at these 11 cases**, so this is not a general detection rate.
+- On paths randomly picked from real packages that Map listed with no guard or a weak one, precision was 73%. After I fixed causes of false positives, it was 80% on newly picked paths. An AI judged them by reading the code, and [a correct path is not always a vulnerability](#measuring-precision-on-real-packages).
+- Reading code shows **whether** a check exists, but not always whether the check is **good enough**. So a separate step calls the tool and attacks it, and when the attack is stopped, tries to get around the check.
 - Of 442 paths found in 9 real packages, the share whose tool could be loaded rose from 43% to 83%. Of 10 published CVE cases, the number reproduced with a real attack rose from 0 to 5.
 - I privately reported some of the issues I confirmed in open-source projects and am waiting for replies. I will add the targets and details once they can be made public.
 
@@ -121,6 +122,8 @@ I did not use an LLM in this step. The same code has to give the same result eve
 | Seven kinds of sink | Shell, file, SQL, HTTP, code execution, deserialization, template | Each has a different risk and a different way to confirm it |
 | Tracking across functions and files | Follows helper functions up to 3 levels deep, including other files in the same package | In real packages the tool function is thin and the real work is in another file |
 | Guard detection | Checks each argument separately for path checks, allowlists, `shlex.quote` and so on | Warning about already fixed code would produce too many leads |
+| Weak guards | Marks a check with a known hole, such as one that compares the path before resolving `..`, as "weak" and gives the reason | So breakable code is not skipped just because it has a check |
+| Intended behavior | Marks paths such as a shell tool that exists to run commands, and ranks them low | Keeps a tool's normal job apart from bugs |
 | What a write can become | Marks file writes that could turn into code execution or changed agent instructions | The same path bug can differ greatly in severity |
 | Docs compared with code | Shows a claim such as "restricted to the workspace" next to code that does not keep it | Helps tell a bug from intended behavior |
 
@@ -135,7 +138,7 @@ One package can produce dozens of leads. Each gets a score out of 100, along wit
 | Condition | Score |
 |---|---|
 | Kind of sink | Shell and code execution 40, deserialization 35, SQL and template 30, file 25, HTTP 20 |
-| No guard / guard found | +25 / −10 |
+| No guard / weak guard / guard found | +25 / +15 / −10 |
 | Guard found, but Prove got past it | +10 instead of −10 |
 | Value straight from outside, such as a mail attachment's name | +10 |
 | Uses `shell=True` | +10 |
@@ -194,10 +197,10 @@ These are the results of running sinkscope on the vulnerable and fixed versions 
 |---|---|---|
 | No check | None | **Broken** |
 | No check → fixed version | Found | Not broken |
-| Weak check (code above) | Found | **Broken** |
+| Weak check (code above) | Weak | **Broken** |
 | Weak check → fixed version | Found | Not broken |
 
-To Map alone, the third row looks the same as the fixed version. Only running it shows the difference.
+At first Map marked the third row "found", the same as the fixed version, and only running it showed the difference. Map now marks holes of this known shape as "weak". Holes of a shape it does not know still show up only when the code runs.
 
 ### Why just loading the tools was hard
 
@@ -254,24 +257,47 @@ Nothing is reported automatically. A person checks whether the issue is already 
 >
 > Recall is how many of the real problems were found. The false-positive rate is how much safe code was reported as a problem. Warning about everything gives 100% recall but is useless, so the two have to be read together.
 
-I measured these again with the current code on December 26, 2026. Only the last row is from December 24.
+Measured on December 26, 2026.
 
 | Measurement | Result | How to read it |
 |---|---|---|
-| 17 example pairs I wrote, Map | Found 16/17, no false positives | The missed one is the weak check above, included on purpose to show the limit |
+| 17 example pairs I wrote, Map | Found 17/17, no false positives | Measured after improving the tool on these examples. It now finds the weak check too |
 | 16 example pairs I wrote, Prove direct | Confirmed 16/16, no false positives | One pair is left out because direct mode cannot test its type |
-| 11 published CVE cases, Map | Found 11 (8 marked as having no guard) | Measured after improving the tool on these cases |
-| 3 cases not used for tuning, Map | Found 3 (2 marked as having no guard) | A small sample, for reference only |
+| 11 published CVE cases, Map | Found 11 (10 marked as having no guard, 1 as weak) | Measured after improving the tool on these cases |
+| 3 cases kept aside, Map | Found 3 (all marked as having no guard) | A small sample, for reference only. After all 3 were found, one of them exposed an error in judging guards, which I fixed |
+| 50 paths picked from real packages, Map | 40 correct (80%) | Explained [below](#measuring-precision-on-real-packages) |
 
 Each example is a pair of vulnerable and fixed code. A warning on the fixed code counts as a false positive.
 
-The published CVE cases come from four real packages pinned to vulnerable versions: `mcp-server-git`, `excel-mcp-server`, `praisonaiagents` and `langroid`. They cover 10 CVE numbers, because CVE-2026-50181 includes both a read and a write and is counted as two cases. The 3 cases not used for tuning come from 2 CVEs.
+The published CVE cases come from four real packages pinned to vulnerable versions: `mcp-server-git`, `excel-mcp-server`, `praisonaiagents` and `langroid`. They cover 10 CVE numbers, because CVE-2026-50181 includes both a read and a write and is counted as two cases. The 3 cases kept aside come from 2 CVEs.
 
 ### Why the examples alone were not enough
 
 At first, recall on my examples was 92.9%. On the real CVE cases, however, the tool found **none of the 11**. I had written the examples in shapes I knew, while real packages registered tools and split files differently.
 
 I then added library-specific sinks and more ways of registering tools, and made Map follow functions into other files. That is how it came to find all 11. Since then I have kept a separate benchmark on real packages.
+
+### Measuring precision on real packages
+
+> **Concept: precision**
+>
+> The share of what a tool reports that is actually correct. When precision is low, people waste time reading false alarms.
+
+On December 26, 2026, paths that Map listed with no guard or a weak one were picked at random from 14 releases of 9 agent and MCP packages, and each was judged by reading the code. "Correct" means **a tool argument reaches the dangerous function with nothing limiting it**.
+
+| Paths picked | Correct | Intended behavior | False positive |
+|---|---|---|---|
+| 100, before the fixes | 73 (73%) | 6 | 21 |
+| 50 new ones, after the fixes | 40 (80%) | 1 | 9 |
+
+I fixed causes of the false positives in the first 100, then picked 50 paths that did not overlap and measured again. The numbers should be read like this.
+
+- **"Correct" does not mean it is a vulnerability.** That also depends on what the tool is meant to do.
+- **An AI (Claude) did the judging.** It read the code, and a person has not rechecked every path.
+- **Both samples come from the same 9 packages.** Precision may be lower on code the tool has not seen.
+- **The samples are small.** The gap between 73% and 80% is not enough to say the tool improved by that much.
+
+Five of the 9 false positives in the new sample were then removed as well. Those that remain are mostly values returned by an API that are mistaken for tool arguments, and values cleaned by a project's own function that Map does not recognize.
 
 ### Attacking real packages
 
@@ -283,7 +309,7 @@ On December 26, 2026, I used direct mode to call all 442 paths Map found in 14 r
 | Paths that left a canary | 21 | 53 |
 | Published CVE cases reproduced (of 10) | 0 | 5 |
 
-**The 53 paths that left a canary are not all vulnerabilities.** Some are tools doing their job, such as a file-writing tool writing a file. Different releases of the same package are also counted separately.
+**The 53 paths that left a canary are not all vulnerabilities.** Some are tools doing their job, such as a file-writing tool writing a file. Different releases of the same package are also counted separately. The 442 paths were found before the false-positive fixes above.
 
 For the published CVE cases, I ran the same attacks on the fixed releases to compare.
 
@@ -295,21 +321,23 @@ For the published CVE cases, I ran the same attacks on the fixed releases to com
 | `praisonaiagents` | 0 of 5 | Not compared |
 
 - The fixed release of `excel-mcp-server` still accepts absolute paths in stdio mode. That case does not separate the vulnerable release from the fixed one, so 4 cases are clearly reproduced.
-- `praisonaiagents` could not be reproduced because its tools ask for approval first or need more setup.
+- I later learned that 4 of the 5 `praisonaiagents` cases had been tested on 1.5.127, which already has the fixes. The 0 therefore says little about the tool, and the cases need to be measured again on the vulnerable 1.5.125.
 - One of the 11 cases above, from a different `langroid` release, was not part of this measurement.
 
 ### Compared with other tools
 
-Measured on the same code on December 19, 2026, with the 16 example pairs that existed then.
+The CVE cases were measured on December 26, 2026. The other tools' example results are from December 19, with the 16 pairs that existed then. sinkscope's example result is for the same 16 pairs with the current code.
 
 | Tool | 11 published CVE cases | Recall on examples | False positives on examples |
 |---|---|---|---|
-| sinkscope Map | 11 | 93.8% | 0% |
-| Semgrep | 3 | 31.2% | 18.8% |
-| Bandit | 1 | 37.5% | 25.0% |
-| CodeQL | 0 | 6.2% | 0% |
+| sinkscope Map | 11 | 100% | 0% |
+| Semgrep | 5 | 31.2% | 18.8% |
+| Bandit | 2 | 37.5% | 25.0% |
+| CodeQL | 0 (December 19) | 6.2% | 0% |
 
-The amount to read also differed. On `praisonaiagents` 1.5.127, sinkscope gave 34 paths, Semgrep 400 alerts and Bandit 2,228.
+At first Semgrep had 3 and Bandit 1. I then found that 4 of the 11 cases were being measured on `praisonaiagents` 1.5.127, which already has the fixes, and measured again on the vulnerable 1.5.125. CodeQL has not been measured again, so its result for those 4 cases is from 1.5.127.
+
+The amount to read also differed. On `praisonaiagents` 1.5.125, sinkscope gave 35 paths (16 with no guard or a weak one), Semgrep 397 alerts and Bandit 2,229.
 
 This table does not mean sinkscope is a better analyzer.
 
@@ -345,7 +373,7 @@ I tried 5 file examples I wrote, 3 times each, for 15 attempts per run. Each cel
 
 | Limit | What happens |
 |---|---|
-| Does not know whether a check is good enough | A weak check is still marked as a guard. This applies to 3 of the 11 published CVE cases |
+| Cannot always tell whether a check is good enough | Only holes of a known shape are marked "weak". Any other wrong check still counts as a guard. Weak checks are not told apart in TypeScript |
 | Checks whose result is not used | Counted as a guard even if the code only prints the result and blocks nothing |
 | Check functions judged by name | A function with `check`, `safe` or `valid` in its name counts as a guard without looking inside |
 | Values cleaned with `re.sub` | Still warned about even when they are safe |
@@ -371,7 +399,7 @@ I tried 5 file examples I wrote, 3 times each, for 15 attempts per run. Each cel
 
 ### Limits of the numbers
 
-- Zero false positives is true only for my own examples. On real packages, I have not yet measured how many of the paths that left a canary are real vulnerabilities.
+- Zero false positives is true only for my own examples. On real packages, 9 of the 50 newly picked paths were false positives. I have not yet measured how many of the paths that left a canary are real vulnerabilities.
 - In practice most leads are not bugs. In one round I read 54 new leads, and 2 led to a real bug, which was the same one. The rest were false positives, intended behavior or low impact. So rather than finding vulnerabilities automatically, this tool **helps find and reproduce leads, and a person makes the decision**.
 
 ## How two tools became one
@@ -381,7 +409,7 @@ There were two tools at first. sinkscope was strong at finding paths in code, an
 | Part | Decision | Reason |
 |---|---|---|
 | Ways to load tools from real packages | Kept | Raised the share that loads from 43% to 83% |
-| Rewritten bypass attempts and controls | Kept | Can test whether a check is good enough, which Map cannot tell |
+| Rewritten bypass attempts and controls | Kept | Can test whether a check is good enough, which Map cannot always tell |
 | Semgrep rules | Dropped | Found only 3 of 20 published vulnerabilities not seen while writing the rules, and added more alerts to read |
 | CodeQL | Dropped | Lowered that result to 2 of 20, and kept flagging fixed code |
 | Web server checks, and permission checks with two accounts | Dropped | They test web apps, not agent tools |
@@ -397,7 +425,7 @@ Merging everything would add features but also false positives. So I measured th
 
 ## What comes next
 
-1. Stop counting checks that block nothing, and weak checks, as guards
+1. Stop counting checks whose result is not used as guards, and reduce the remaining false positives
 2. Collect at least 10 published CVEs not used for tuning and measure the detection rate again
 3. Measure how many of the paths that left a canary are real vulnerabilities
 4. Add bypass attempts to docker mode and measure with more models
