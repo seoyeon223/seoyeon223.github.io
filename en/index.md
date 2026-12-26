@@ -7,7 +7,7 @@ description: I find and prove vulnerabilities in web apps and AI agents, and del
 email_label: Send email
 highlights_label: Highlights
 highlights:
-  - title: 6 vulnerabilities reported, 1 patched
+  - title: 9 vulnerabilities reported, 1 patched
   - title: taOS SSRF
     detail: GHSA-24p3-9rhr-5qmg · CVE requested
     url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg

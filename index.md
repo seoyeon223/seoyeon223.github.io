@@ -7,7 +7,7 @@ description: 웹과 AI 에이전트의 취약점을 찾아 증명하고, 고칠 
 email_label: 이메일 보내기
 highlights_label: 주요 실적
 highlights:
-  - title: 취약점 6건 제보, 1건 패치 완료
+  - title: 취약점 9건 제보, 1건 패치 완료
   - title: taOS SSRF
     detail: GHSA-24p3-9rhr-5qmg · CVE 요청 중
     url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
