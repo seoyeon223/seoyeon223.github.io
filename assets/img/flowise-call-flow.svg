@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="540" viewBox="0 0 760 540" role="img" aria-label="공격자의 문장이 LLM을 거쳐 실행 코드로 바뀐다">
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;fill:#161214;text-anchor:middle}.b{font-size:16px;font-weight:700}.s{font-size:13px;fill:#594c53}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#594c53"/></marker></defs>
+<rect width="760" height="540" rx="24" fill="#fff3f7"/>
+<text x="290" y="28" class="b">공격자의 문장이 LLM을 거쳐 실행 코드로 바뀐다</text>
+<rect x="60" y="48" width="460" height="58" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="290" y="73" class="b">POST /api/v1/prediction/:id</text><text x="290" y="94" class="s">인증 예외 목록 · constants.ts:12, index.ts:223</text>
+<path d="M290 106V127" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="60" y="130" width="460" height="58" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="290" y="155" class="b">챗플로 API 키 확인</text><text x="290" y="176" class="s">키가 지정되지 않으면 통과 · validateKey.ts:14</text>
+<path d="M290 188V209" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="60" y="212" width="460" height="58" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="290" y="237" class="b">CSV Agent 실행</text><text x="290" y="258" class="s">질문을 그대로 전달 · buildChatflow.ts:787</text>
+<path d="M290 270V291" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="60" y="294" width="460" height="58" rx="14" fill="#ffb9d0" stroke="#f59dbc" stroke-width="1.5"/><text x="290" y="319" class="b">LLM의 답을 파이썬 코드로 사용</text><text x="290" y="340" class="s">데이터가 코드로 바뀌는 지점 · CSVAgent.ts:187-190</text>
+<path d="M290 352V373" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="60" y="376" width="460" height="58" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="290" y="401" class="b">정규식 차단 목록 검사</text><text x="290" y="422" class="s">38개 패턴에 없으면 통과 · CSVAgent.ts:198</text>
+<path d="M290 434V455" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="60" y="458" width="460" height="58" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="290" y="483" class="b">Pyodide에서 실행</text><text x="290" y="504" class="s">Flowise와 같은 Node.js 프로세스 · CSVAgent.ts:209</text>
+<path d="M520 487H580V77H523" fill="none" stroke="#594c53" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#a)"/><path d="M520 405H580" stroke="#594c53" stroke-width="1.6" stroke-dasharray="5 5"/>
+<text x="668" y="262" class="s">거부 이유와</text>
+<text x="668" y="283" class="s">생성된 코드가</text>
+<text x="668" y="304" class="s">호출자에게 돌아감</text>
+</svg>
