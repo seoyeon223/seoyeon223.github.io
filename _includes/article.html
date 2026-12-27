@@ -1,0 +1,70 @@
+{%- comment -%}
+Shared frame for project pages, write-ups and reports. When the text has a table of
+contents ("* TOC" with "{:toc}"), it is lifted out of the text: fixed beside it on wide
+screens, folded above it on small ones.
+{%- endcomment -%}
+{%- assign toc_open = '<ul id="markdown-toc">' -%}
+{%- assign toc_close = "
+</ul>" -%}
+{%- assign body = include.content -%}
+{%- assign toc = "" -%}
+{%- if body contains toc_open -%}
+  {%- assign parts = body | split: toc_open -%}
+  {%- assign toc = parts[1] | split: toc_close | first -%}
+  {%- assign listing = toc | append: toc_close -%}
+  {%- assign before = parts[0] | remove: "<p>목차</p>" | remove: "<p>Contents</p>" -%}
+  {%- assign body = parts[1] | remove_first: listing | prepend: before -%}
+{%- endif -%}
+<article{% if toc != "" %} class="with-toc"{% endif %}>
+  <header class="tile black title{% if include.class %} {{ include.class }}{% endif %}">
+    <h1>{{ page.title | escape }}</h1>
+  </header>
+  <div class="tile doc">
+    {%- if toc != "" %}
+    <details class="toc">
+      <summary>{% if page.lang == "en" %}Contents{% else %}목차{% endif %}</summary>
+      <nav aria-label="{% if page.lang == 'en' %}Contents{% else %}목차{% endif %}">
+{{ toc_open }}{{ listing }}
+      </nav>
+    </details>
+    <script>
+      // Beside the text on wide screens the list stays open; on small ones it starts folded.
+      (function () {
+        var toc = document.querySelector(".toc"), wide = matchMedia("(min-width: 1100px)");
+        function fit() { toc.open = wide.matches; }
+        fit();
+        wide.addEventListener("change", fit);
+      })();
+    </script>
+    {%- endif %}
+    <div class="prose">
+{{ body }}
+    </div>
+  </div>
+</article>
+{%- if toc != "" %}
+<script>
+  // Mark the section being read, so the list can show its subsections.
+  (function () {
+    var items = [].slice.call(document.querySelectorAll("#markdown-toc > li"));
+    var heads = items.map(function (li) { return document.getElementById(decodeURIComponent(li.querySelector("a").hash.slice(1))); });
+    var toc = document.querySelector(".toc"), queued = false, last = -1;
+    function mark() {
+      queued = false;
+      var now = -1;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 140) now = i; });
+      items.forEach(function (li, i) {
+        li.classList.toggle("here", i === now);
+        if (i === now) li.firstElementChild.setAttribute("aria-current", "true");
+        else li.firstElementChild.removeAttribute("aria-current");
+      });
+      // A list taller than the screen follows the section being read
+      if (now !== last && now >= 0 && toc.scrollHeight > toc.clientHeight)
+        toc.scrollTop += items[now].getBoundingClientRect().top - toc.getBoundingClientRect().top - 48;
+      last = now;
+    }
+    addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+    mark();
+  })();
+</script>
+{%- endif %}

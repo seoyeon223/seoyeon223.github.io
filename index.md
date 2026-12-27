@@ -3,7 +3,7 @@ layout: tiles
 title: Home
 permalink: /
 alt_url: /en/
-description: 웹과 AI 에이전트의 취약점을 찾아 증명하고, 고칠 수 있는 보고서로 전달합니다.
+description: 보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 고칩니다.
 email_label: 이메일 보내기
 highlights_label: 주요 실적
 highlights:
@@ -43,6 +43,6 @@ tools:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-웹과 AI 에이전트의 취약점을 찾아 증명하고, 고칠 수 있는 보고서로 전달합니다.
+보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 고칩니다.
 
 보안·인공지능 복수전공

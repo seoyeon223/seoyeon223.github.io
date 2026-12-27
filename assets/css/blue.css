@@ -33,6 +33,9 @@ main { padding-block: 0 80px; }
 .tiles .intro { padding-block: clamp(40px, 6vw, 80px) clamp(48px, 7vw, 96px); }
 .intro h1 { font-weight: 700; font-size: clamp(42px, 5.6vw, 72px); letter-spacing: -0.03em; }
 .highlights li { border-color: #bfd2e8; }
+.highlights strong { font-size: 17px; font-weight: 600; }
+.highlights li:first-child { padding-top: 0; padding-bottom: 28px; }
+.highlights li:first-child strong { font-size: clamp(30px, 3.5vw, 42px); font-weight: 700; line-height: 1.25; letter-spacing: -0.03em; color: var(--rose); text-wrap: balance; }
 .tiles h2 { font-size: 28px; letter-spacing: -0.01em; }
 .black { color: var(--ink); }
 .black h2 { color: var(--ink); }
@@ -43,7 +46,7 @@ main { padding-block: 0 80px; }
 .tiles h3 { margin-top: 0; font-size: 24px; color: var(--ink); }
 .tags li { padding: 3px 10px; border-radius: 6px; color: #28456f; }
 
-.posts, .reports .posts { gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
+.posts, .reports .posts { display: flex; gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
 .post-link { padding: 20px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 .post-link:hover strong { color: var(--rose); }
 .post-link .badge { padding: 1px 10px; border-radius: 6px; background: var(--blush); color: var(--rose); }
@@ -60,9 +63,14 @@ main { padding-block: 0 80px; }
 .prose > h3 { color: var(--ink); }
 .prose li::marker { color: var(--rose); }
 .prose code { border-radius: 5px; }
-.prose pre, .prose blockquote, #markdown-toc { border-radius: 10px; }
+.prose pre, .prose blockquote, .toc { border-radius: 10px; }
 .prose th:first-child { border-radius: 8px 0 0 8px; }
 .prose th:last-child { border-radius: 0 8px 8px 0; }
+@media (min-width: 1100px) {
+  .with-toc .title h1 { margin-inline: 0; }
+  .with-toc .doc { grid-template-columns: minmax(0, 800px) 232px; justify-content: space-between; }
+  .toc { padding-left: 20px; border-left: 1px solid var(--line); border-radius: 0; }
+}
 /* The diagrams are drawn in the pink palette; turn their hue to blue.
    The terminal recording has its own colors and stays as it is */
 .prose img[src$=".svg"]:not([src*="krpii-demo"]) { filter: hue-rotate(246deg); }
