@@ -130,10 +130,8 @@ body::before { content: ""; position: absolute; inset: 0; z-index: -1; backgroun
 #markdown-toc { padding: 24px 28px 24px 48px; border-radius: 28px; background: var(--mist); }
 #markdown-toc ul { margin: 6px 0; }
 
-/* Two reports side by side, above the longer list of write-ups */
+/* Two reports side by side */
 @media (min-width: 801px) {
-  .tiles .reports { order: 1; }
-  .tiles .writeups { order: 2; }
   .reports .posts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 800px) {
