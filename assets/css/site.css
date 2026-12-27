@@ -77,14 +77,16 @@ main { padding-block: 8px 48px; }
 .highlights span, .highlights a { font-size: 15px; }
 .tiles .writeups, .tiles .reports, .tiles .tools { grid-column: 1 / -1; }
 .projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px 48px; }
-.reports .posts { margin-top: 0; }
 .post-link span { color: var(--soft); }
 .posts { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .post-link { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px; border-radius: 24px; background: #fff; color: var(--ink); text-decoration: none; }
 .post-link strong { font-size: 18px; font-weight: 600; line-height: 1.5; }
+/* Keep a last word from sitting alone on its line */
+.post-link strong, .writeups > p, .reports > p { text-wrap: balance; }
+.post-link span, .tools article p, .intro p { text-wrap: pretty; }
 .post-link:hover strong { text-decoration: underline; }
 .tools article { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.tools .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; }
+.tools .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; padding-top: 12px; }
 .tools .actions .button { margin-top: 0; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tags li { padding: 4px 14px; border-radius: 999px; background: var(--blush); font-size: 14px; }

@@ -3,7 +3,7 @@ layout: tiles
 title: Home
 permalink: /
 alt_url: /en/
-description: 보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 고칩니다.
+description: 보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 제보합니다.
 email_label: 이메일 보내기
 highlights_label: 주요 실적
 highlights:
@@ -15,6 +15,7 @@ highlights:
 writeups_intro: 찾은 문제와 재현, 수정 과정을 정리합니다.
 more_label: 자세히 보기
 try_label: 바로 써 보기
+reports_intro: 점검 범위와 결과, 조치 방법을 담은 보고서입니다.
 reports_status: 준비 중
 reports:
   - title: AI에게 맡겨 만든 쇼핑몰과 챗봇, 몽글샵 모의해킹 보고서
@@ -43,6 +44,6 @@ tools:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 고칩니다.
+보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 제보합니다.
 
 보안·인공지능 복수전공

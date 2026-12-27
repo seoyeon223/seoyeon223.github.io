@@ -32,7 +32,7 @@ layout: default
     </ul>
   </section>
   <section class="tile tools" id="projects">
-    <h2>Tools &amp; Programs</h2>
+    <h2>Projects</h2>
     <div class="projects">
     {%- for tool in page.tools %}
     <article>
@@ -57,7 +57,7 @@ layout: default
       {%- for post in posts %}
       <a class="post-link" href="{{ post.url | relative_url }}">
         {%- if post.badge %}
-        <span class="badge">{{ post.badge | escape }}</span>
+        <span class="badge{% if post.badge_quiet %} quiet{% endif %}">{{ post.badge | escape }}</span>
         {%- endif %}
         <strong>{{ post.title | escape }}</strong>
         {%- if post.summary %}
@@ -70,6 +70,7 @@ layout: default
   <section class="tile pink reports" id="reports">
     <h2>Security Reports</h2>
     {%- if page.reports and page.reports.size > 0 %}
+    <p>{{ page.reports_intro }}</p>
     <div class="posts">
       {%- for report in page.reports %}
       <a class="post-link" href="{{ report.url | relative_url }}">
