@@ -3,7 +3,7 @@ layout: tiles
 title: English
 permalink: /en/
 alt_url: /
-description: I build security tools and use them to find and fix vulnerabilities in web apps and AI agents.
+description: I build security tools, and find and fix vulnerabilities in web apps and AI agents.
 email_label: Send email
 highlights_label: Highlights
 highlights:
@@ -43,6 +43,6 @@ tools:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-I build security tools and use them to find and fix vulnerabilities in web apps and AI agents.
+I build security tools, and find and fix vulnerabilities in web apps and AI agents.
 
 Double major in Security and Artificial Intelligence
