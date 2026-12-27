@@ -5,8 +5,9 @@
   --soft: #4b5d78;
   --rose: #1c57b5;
   --ground: #fff;
-  --black: #1c57b5;
-  --pink: #10233f;
+  --night: #0a1730;
+  --black: var(--night);
+  --pink: var(--night);
   --blush: #eaf2fb;
   --mist: #f3f8fd;
   --line: #d3e0ef;
@@ -17,14 +18,19 @@ a:hover { color: #123d82; }
 a:focus-visible, .theme-toggle:focus-visible { outline-color: #1c57b5; border-radius: 6px; }
 
 /* Header and opening share one pale blue band across the full width */
-.site-header, .tiles .intro, .tile.title {
+.site-header, .tiles .intro {
   background: var(--blush);
   box-shadow: 0 0 0 100vmax var(--blush);
   clip-path: inset(0 -100vmax);
 }
 .brand { font-weight: 700; }
+/* Blue-black is the accent: names and titles, the main buttons, and the bands that
+   open an article and close every page */
+.site-header .brand, h1, h2, .tiles h3 { color: var(--night); }
 main { padding-block: 0 80px; }
-.site-footer { border-top: 1px solid var(--line); }
+.site-footer { background: var(--night); }
+.site-footer, .site-footer a { color: #fff; }
+.site-footer a:focus-visible { outline-color: #fff; }
 
 /* Sections sit on the page, divided by lines rather than boxes */
 .tile { padding: 0; border-radius: 0; background: none; }
@@ -38,25 +44,26 @@ main { padding-block: 0 80px; }
 .highlights li:first-child strong { font-size: clamp(30px, 3.5vw, 42px); font-weight: 700; line-height: 1.25; letter-spacing: -0.03em; color: var(--rose); text-wrap: balance; }
 .tiles h2 { font-size: 28px; letter-spacing: -0.01em; }
 .black { color: var(--ink); }
-.black h2 { color: var(--ink); }
 .writeups > p { color: var(--soft); }
 
 .projects { gap: 48px 64px; margin-top: 12px; }
-.tools article { padding-top: 24px; border-top: 2px solid var(--ink); }
-.tiles h3 { margin-top: 0; font-size: 24px; color: var(--ink); }
+.tools article { padding-top: 24px; border-top: 2px solid var(--night); }
+.tiles h3 { margin-top: 0; font-size: 24px; }
 .tags li { padding: 3px 10px; border-radius: 6px; color: #28456f; }
 
-.posts, .reports .posts { display: flex; gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
+.posts, .reports .posts { display: flex; gap: 0; margin-top: 12px; border-top: 2px solid var(--night); }
 .post-link { padding: 20px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 .post-link:hover strong { color: var(--rose); }
-.post-link .badge { padding: 1px 10px; border-radius: 6px; background: var(--blush); color: var(--rose); }
+.post-link .badge { padding: 1px 10px; border-radius: 6px; background: var(--night); color: #fff; }
 
 .button { border-radius: 8px; }
-.button:hover { background: #123d82; }
+.button:hover { background: var(--rose); }
 .button.outline, .tools .button:only-child { background: transparent; color: var(--rose); box-shadow: inset 0 0 0 1.5px var(--rose); }
 .button.outline:hover, .tools .button:only-child:hover { background: var(--rose); color: #fff; }
 
 /* Project pages and write-ups */
+.tile.title { background: var(--night); box-shadow: 0 0 0 100vmax var(--night); clip-path: inset(0 -100vmax); }
+.title h1 { color: #fff; }
 .tile.title { margin-bottom: 56px; padding-block: clamp(32px, 5vw, 64px); }
 .title h1 { max-width: 800px; margin-inline: auto; font-size: clamp(30px, 4.2vw, 48px); letter-spacing: -0.02em; }
 .post-title h1 { font-size: clamp(27px, 3.4vw, 40px); }
