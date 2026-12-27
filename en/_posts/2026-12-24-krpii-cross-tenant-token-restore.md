@@ -1,6 +1,7 @@
 ---
 title: "Another tenant's resident registration number restored through prompt injection"
 lang: en
+order: 5
 permalink: /en/writeups/krpii-cross-tenant-token-restore/
 alt_url: /writeups/krpii-cross-tenant-token-restore/
 ---

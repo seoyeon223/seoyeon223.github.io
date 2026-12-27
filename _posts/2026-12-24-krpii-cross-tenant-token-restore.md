@@ -1,6 +1,7 @@
 ---
 title: "프롬프트 인젝션으로 다른 테넌트의 주민번호가 복원되던 문제"
 lang: ko
+order: 5
 permalink: /writeups/krpii-cross-tenant-token-restore/
 alt_url: /en/writeups/krpii-cross-tenant-token-restore/
 ---

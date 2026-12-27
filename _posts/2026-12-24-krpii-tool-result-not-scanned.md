@@ -1,6 +1,7 @@
 ---
 title: "도구 호출 결과(tool_result)에 든 개인정보가 그대로 전송되던 문제"
 lang: ko
+order: 4
 permalink: /writeups/krpii-tool-result-not-scanned/
 alt_url: /en/writeups/krpii-tool-result-not-scanned/
 ---

@@ -2,6 +2,7 @@
 title: "taOS 링크 미리보기에서 찾은 SSRF: 검사한 주소와 접속한 주소가 달랐던 문제"
 badge: 외부 제보 · 패치 완료
 lang: ko
+order: 1
 permalink: /writeups/taos-canvas-unfurl-ssrf/
 alt_url: /en/writeups/taos-canvas-unfurl-ssrf/
 ---

@@ -2,6 +2,7 @@
 title: "SSRF in taOS link previews: the address checked was not the address connected to"
 badge: Reported externally · Patched
 lang: en
+order: 1
 permalink: /en/writeups/taos-canvas-unfurl-ssrf/
 alt_url: /writeups/taos-canvas-unfurl-ssrf/
 ---

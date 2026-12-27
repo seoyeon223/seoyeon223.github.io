@@ -24,10 +24,6 @@ reports:
     url: /en/reports/krpii-security-assessment/
     summary: Scope and methods; reproduction, remediation and verification for 8 findings (2 high, 3 medium, 3 low); residual risks
 tools:
-  - name: ruleproof
-    url: /en/projects/ruleproof/
-    summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. The code is private.
-    tags: [In progress, Python, Playwright, Docker, DAST]
   - name: sinkscope
     url: /en/projects/sinkscope/
     summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then sends a harmless attack to see whether it really breaks. The code is private.
@@ -37,6 +33,10 @@ tools:
     try_url: https://seoyeon223.github.io/krpii/
     summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
     tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
+  - name: rulebreach
+    url: /en/projects/rulebreach/
+    summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. The code is private.
+    tags: [In progress, Python, Playwright, Docker, DAST]
   - name: LatticeBench
     url: /en/projects/latticebench/
     summary: Research measuring what the lattice-based hash SWIFFT costs inside a zero-knowledge proof (STARK), compared with Keccak and Poseidon2.
