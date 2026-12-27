@@ -11,6 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&display=swap">
   <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  <link rel="stylesheet" id="blue-theme" href="{{ '/assets/css/blue.css' | relative_url }}">
+  <script>
+    // Blue is the default. Apply a saved choice before the page is drawn.
+    try { if (localStorage.getItem("theme") === "pink") document.getElementById("blue-theme").media = "not all"; } catch (e) {}
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">{% if en %}Skip to content{% else %}본문으로 바로가기{% endif %}</a>
@@ -26,6 +31,10 @@
       <a href="{{ page.alt_url | relative_url }}" {% if en %}lang="ko" hreflang="ko">한국어{% else %}lang="en" hreflang="en">English{% endif %}</a>
       {%- endif %}
     </nav>
+    <button class="theme-toggle" type="button" hidden>
+      <span class="to-pink"><i class="swatch leopard" aria-hidden="true"></i>{% if en %}Pink design{% else %}핑크 디자인{% endif %}</span>
+      <span class="to-blue"><i class="swatch" aria-hidden="true"></i>{% if en %}Blue design{% else %}블루 디자인{% endif %}</span>
+    </button>
   </header>
   <main id="main" class="wrap">
 {{ content }}
@@ -36,5 +45,17 @@
       <a href="https://github.com/{{ site.github_username }}">GitHub @{{ site.github_username }}</a>
     </div>
   </footer>
+  <script>
+    (function () {
+      var blue = document.getElementById("blue-theme");
+      var button = document.querySelector(".theme-toggle");
+      button.hidden = false;
+      button.addEventListener("click", function () {
+        var toPink = blue.media !== "not all";
+        blue.media = toPink ? "not all" : "all";
+        try { localStorage.setItem("theme", toPink ? "pink" : "blue"); } catch (e) {}
+      });
+    })();
+  </script>
 </body>
 </html>

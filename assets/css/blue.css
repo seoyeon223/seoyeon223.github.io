@@ -1,0 +1,76 @@
+/* Default blue and white design. Loaded on top of site.css, which alone is the
+   pink leopard design; the header button turns this file off and on. */
+:root {
+  --ink: #10233f;
+  --soft: #4b5d78;
+  --rose: #1c57b5;
+  --ground: #fff;
+  --black: #1c57b5;
+  --pink: #10233f;
+  --blush: #eaf2fb;
+  --mist: #f3f8fd;
+  --line: #d3e0ef;
+  --round: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+body::before, .ribbon { display: none; }
+a:hover { color: #123d82; }
+a:focus-visible, .theme-toggle:focus-visible { outline-color: #1c57b5; border-radius: 6px; }
+
+/* Header and opening share one pale blue band across the full width */
+.site-header, .tiles .intro, .tile.title {
+  background: var(--blush);
+  box-shadow: 0 0 0 100vmax var(--blush);
+  clip-path: inset(0 -100vmax);
+}
+.brand { font-weight: 700; }
+main { padding-block: 0 80px; }
+.site-footer { border-top: 1px solid var(--line); }
+
+/* Sections sit on the page, divided by lines rather than boxes */
+.tile { padding: 0; border-radius: 0; background: none; }
+.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px 64px; }
+.tiles .writeups, .tiles .reports { grid-column: span 1; }
+.tiles .intro { padding-block: clamp(40px, 6vw, 80px) clamp(48px, 7vw, 96px); }
+.intro h1 { font-weight: 700; font-size: clamp(42px, 5.6vw, 72px); letter-spacing: -0.03em; }
+.highlights li { border-color: #bfd2e8; }
+.tiles h2 { font-size: 28px; letter-spacing: -0.01em; }
+.black { color: var(--ink); }
+.black h2 { color: var(--ink); }
+.writeups > p { color: var(--soft); }
+
+.projects { gap: 48px 64px; margin-top: 12px; }
+.tools article { padding-top: 24px; border-top: 2px solid var(--ink); }
+.tiles h3 { margin-top: 0; font-size: 24px; color: var(--ink); }
+.tags li { padding: 3px 10px; border-radius: 6px; color: #28456f; }
+
+.posts, .reports .posts { gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
+.post-link { padding: 20px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.post-link:hover strong { color: var(--rose); }
+.post-link .badge { padding: 1px 10px; border-radius: 6px; background: var(--blush); color: var(--rose); }
+
+.button { border-radius: 8px; }
+.button:hover { background: #123d82; }
+.button.outline, .tools .button:only-child { background: transparent; color: var(--rose); box-shadow: inset 0 0 0 1.5px var(--rose); }
+.button.outline:hover, .tools .button:only-child:hover { background: var(--rose); color: #fff; }
+
+/* Project pages and write-ups */
+.tile.title { margin-bottom: 56px; padding-block: clamp(32px, 5vw, 64px); }
+.title h1 { max-width: 800px; margin-inline: auto; font-size: clamp(30px, 4.2vw, 48px); letter-spacing: -0.02em; }
+.post-title h1 { font-size: clamp(27px, 3.4vw, 40px); }
+.prose > h3 { color: var(--ink); }
+.prose li::marker { color: var(--rose); }
+.prose code { border-radius: 5px; }
+.prose pre, .prose blockquote, #markdown-toc { border-radius: 10px; }
+.prose th:first-child { border-radius: 8px 0 0 8px; }
+.prose th:last-child { border-radius: 0 8px 8px 0; }
+/* The diagrams are drawn in the pink palette; turn their hue to blue.
+   The terminal recording has its own colors and stays as it is */
+.prose img[src$=".svg"]:not([src*="krpii-demo"]) { filter: hue-rotate(246deg); }
+
+.theme-toggle .to-blue { display: none; }
+.theme-toggle .to-pink { display: inline-flex; }
+
+@media (max-width: 800px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .tiles .intro { gap: 32px; }
+}
