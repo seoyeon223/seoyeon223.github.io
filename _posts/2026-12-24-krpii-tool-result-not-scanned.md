@@ -1,5 +1,6 @@
 ---
 title: "도구 호출 결과(tool_result)에 든 개인정보가 그대로 전송되던 문제"
+summary: "에이전트 대화에서 검사가 빠졌던 경로와 요청 전체를 검사하게 한 수정"
 lang: ko
 order: 4
 permalink: /writeups/krpii-tool-result-not-scanned/
