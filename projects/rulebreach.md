@@ -1,8 +1,9 @@
 ---
 layout: page
-title: ruleproof
-permalink: /projects/ruleproof/
-alt_url: /en/projects/ruleproof/
+title: rulebreach
+permalink: /projects/rulebreach/
+alt_url: /en/projects/rulebreach/
+redirect_from: /projects/ruleproof/
 ---
 
 허가받은 서비스 **하나**를 여러 방법으로 공격해 보고, 무엇을 고쳐야 하는지 보고서로 알려 주는 취약점 점검 도구입니다. 웹앱과 API, 그리고 웹앱에 붙은 AI 기능(챗봇, 에이전트)을 점검합니다. 고친 뒤에는 같은 공격을 다시 보내 정말 막혔는지 비교합니다.
@@ -33,7 +34,7 @@ alt_url: /en/projects/ruleproof/
 
 앞서 만든 [sinkscope]({{ '/projects/sinkscope/' | relative_url }})는 오픈소스 여러 개를 훑으며 취약점이 있을 만한 것을 찾습니다. 보안 컨설팅은 방향이 반대입니다. 대상은 의뢰받은 서비스 하나로 정해져 있고, 그 서비스를 **넓고 깊게** 공격한 뒤 고칠 것을 순서대로 알려 줘야 합니다.
 
-| | sinkscope | ruleproof |
+| | sinkscope | rulebreach |
 |---|---|---|
 | 대상 | 오픈소스 여러 개 | 허가받은 서비스 하나 |
 | 질문 | 이 중 어디에 취약점이 있을까 | 이 서비스에서 무엇을 고쳐야 할까 |
@@ -49,7 +50,7 @@ alt_url: /en/projects/ruleproof/
 | 동적 분석 (DAST) | 실행 중인 서비스에 공격을 보내고 응답을 봄 | 실제로 통한 공격만 남음 | 가 보지 못한 화면은 모르고, 응답에 티가 안 나면 놓침 |
 | 안쪽 관찰 (IAST) | 공격하면서 서비스 안에서 일어나는 일도 봄 | 응답에 티가 안 나도 확인됨 | 서비스를 직접 띄울 수 있어야 함 |
 
-ruleproof는 동적 분석을 중심으로 하고, 소스 코드는 주소와 입력값 이름을 찾는 단서로만 씁니다. 여기에 안쪽 관찰을 더했습니다.
+rulebreach는 동적 분석을 중심으로 하고, 소스 코드는 주소와 입력값 이름을 찾는 단서로만 씁니다. 여기에 안쪽 관찰을 더했습니다.
 
 ### 인젝션
 
@@ -87,7 +88,7 @@ query = f"SELECT * FROM notes WHERE title = '{title}'"
 
 ## 전체 구조
 
-![허가 범위를 적고, 인터넷이 차단된 복제본을 띄우고, 정상 사용과 공격을 비교해 판정하고, 고친 뒤 같은 공격으로 재점검하는 흐름]({{ '/assets/img/ruleproof-flow.svg' | relative_url }})
+![허가 범위를 적고, 인터넷이 차단된 복제본을 띄우고, 정상 사용과 공격을 비교해 판정하고, 고친 뒤 같은 공격으로 재점검하는 흐름]({{ '/assets/img/rulebreach-flow.svg' | relative_url }})
 
 | 단계 | 하는 일 |
 |---|---|
@@ -230,7 +231,7 @@ attack:                  # 공격: 같은 쿠폰을 한 번 더 씀
 | 처음 찾은 문제 (12월 24일) | 6 | 9 | 5 | 20 |
 | 최신 코드에 남은 문제 (12월 26일) | 1 | 6 | 4 | 11 |
 
-문제마다 코드가 왜 그렇게 되어 있었고 어떻게 고치는지는 [write-up]({{ '/writeups/ruleproof-auditing-my-own-projects/' | relative_url }})에 정리했습니다.
+문제마다 코드가 왜 그렇게 되어 있었고 어떻게 고치는지는 [write-up]({{ '/writeups/rulebreach-auditing-my-own-projects/' | relative_url }})에 정리했습니다.
 
 ## 한계
 
