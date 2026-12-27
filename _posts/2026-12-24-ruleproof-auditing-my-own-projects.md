@@ -1,6 +1,7 @@
 ---
 title: "점검 도구를 만들어 내 이전 프로젝트 5개에서 취약점 20개를 찾은 과정"
 lang: ko
+order: 3
 permalink: /writeups/ruleproof-auditing-my-own-projects/
 alt_url: /en/writeups/ruleproof-auditing-my-own-projects/
 ---

@@ -1,6 +1,7 @@
 ---
 title: "I built a testing tool and found 20 vulnerabilities in five of my own projects"
 lang: en
+order: 3
 permalink: /en/writeups/ruleproof-auditing-my-own-projects/
 alt_url: /writeups/ruleproof-auditing-my-own-projects/
 ---

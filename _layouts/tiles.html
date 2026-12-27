@@ -53,7 +53,7 @@ layout: default
     <h2>Write-ups</h2>
     <p>{{ page.writeups_intro }}</p>
     <div class="posts">
-      {%- assign posts = site.posts | where: "lang", page.lang %}
+      {%- assign posts = site.posts | where: "lang", page.lang | sort: "order", "last" %}
       {%- for post in posts %}
       <a class="post-link" href="{{ post.url | relative_url }}">
         {%- if post.badge %}
