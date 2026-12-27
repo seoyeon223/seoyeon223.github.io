@@ -3,7 +3,7 @@ layout: tiles
 title: English
 permalink: /en/
 alt_url: /
-description: I build security tools, and find and fix vulnerabilities in web apps and AI agents.
+description: I build security tools, and find and report vulnerabilities in web apps and AI agents.
 email_label: Send email
 highlights_label: Highlights
 highlights:
@@ -15,6 +15,7 @@ highlights:
 writeups_intro: Issues I found, how I reproduced them, and how they were fixed.
 more_label: Read more
 try_label: Try it now
+reports_intro: What I tested, what I found, and how to fix it.
 reports_status: Coming soon
 reports:
   - title: "Mongle Shop: Penetration Test Report on an AI-Built Store and Chatbot"
@@ -43,6 +44,6 @@ tools:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-I build security tools, and find and fix vulnerabilities in web apps and AI agents.
+I build security tools, and find and report vulnerabilities in web apps and AI agents.
 
 Double major in Security and Artificial Intelligence

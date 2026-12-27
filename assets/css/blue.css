@@ -44,7 +44,7 @@ main { padding-block: 0 80px; }
 .highlights li:first-child strong { font-size: clamp(30px, 3.5vw, 42px); font-weight: 700; line-height: 1.25; letter-spacing: -0.03em; color: var(--rose); text-wrap: balance; }
 .tiles h2 { font-size: 28px; letter-spacing: -0.01em; }
 .black { color: var(--ink); }
-.writeups > p { color: var(--soft); }
+.writeups > p, .reports > p { color: var(--soft); }
 
 .projects { gap: 48px 64px; margin-top: 12px; }
 .tools article { padding-top: 24px; border-top: 2px solid var(--night); }
@@ -55,6 +55,8 @@ main { padding-block: 0 80px; }
 .post-link { padding: 20px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 .post-link:hover strong { color: var(--rose); }
 .post-link .badge { padding: 1px 10px; border-radius: 6px; background: var(--night); color: #fff; }
+
+.post-link .badge.quiet { background: #d6e6f9; color: #123d82; }
 
 .button { border-radius: 8px; }
 .button:hover { background: var(--rose); }
@@ -85,6 +87,12 @@ main { padding-block: 0 80px; }
 .theme-toggle .to-blue { display: none; }
 .theme-toggle .to-pink { display: inline-flex; }
 
+@media (min-width: 801px) {
+  /* The two lists share rows, so their top lines meet however the intros wrap */
+  .tiles .writeups, .tiles .reports { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+  .tiles { row-gap: 12px; }
+  .tiles .tile + .tile { margin-top: 60px; }
+}
 @media (max-width: 800px) {
   .tiles { grid-template-columns: minmax(0, 1fr); gap: 56px; }
   .tiles .intro { gap: 32px; }
