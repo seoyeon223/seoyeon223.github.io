@@ -31,6 +31,24 @@ layout: default
       {%- endfor %}
     </ul>
   </section>
+  <section class="tile tools">
+    <h2>Tools &amp; Programs</h2>
+    <div class="projects">
+    {%- for tool in page.tools %}
+    <article>
+      <h3>{{ tool.name }}</h3>
+      <p>{{ tool.summary }}</p>
+      <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+      <div class="actions">
+        {%- if tool.try_url %}
+        <a class="button" href="{{ tool.try_url }}" aria-label="{{ tool.name }} {{ page.try_label }}">{{ page.try_label }}</a>
+        {%- endif %}
+        <a class="button{% if tool.try_url %} outline{% endif %}" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
+      </div>
+    </article>
+    {%- endfor %}
+    </div>
+  </section>
   <section class="tile black writeups" id="write-ups">
     <h2>Write-ups</h2>
     <p>{{ page.writeups_intro }}</p>
@@ -60,23 +78,5 @@ layout: default
     {%- else %}
     <p>{{ page.reports_status }}</p>
     {%- endif %}
-  </section>
-  <section class="tile tools">
-    <h2>Tools &amp; Programs</h2>
-    <div class="projects">
-    {%- for tool in page.tools %}
-    <article>
-      <h3>{{ tool.name }}</h3>
-      <p>{{ tool.summary }}</p>
-      <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
-      <div class="actions">
-        {%- if tool.try_url %}
-        <a class="button" href="{{ tool.try_url }}" aria-label="{{ tool.name }} {{ page.try_label }}">{{ page.try_label }}</a>
-        {%- endif %}
-        <a class="button{% if tool.try_url %} outline{% endif %}" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
-      </div>
-    </article>
-    {%- endfor %}
-    </div>
   </section>
 </div>
