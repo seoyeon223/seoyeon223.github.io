@@ -31,7 +31,7 @@ layout: default
       {%- endfor %}
     </ul>
   </section>
-  <section class="tile tools">
+  <section class="tile tools" id="projects">
     <h2>Tools &amp; Programs</h2>
     <div class="projects">
     {%- for tool in page.tools %}
@@ -67,7 +67,7 @@ layout: default
       {%- endfor %}
     </div>
   </section>
-  <section class="tile pink reports">
+  <section class="tile pink reports" id="reports">
     <h2>Security Reports</h2>
     {%- if page.reports and page.reports.size > 0 %}
     <div class="posts">

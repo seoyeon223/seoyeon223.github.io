@@ -127,8 +127,31 @@ body::before { content: ""; position: absolute; inset: 0; z-index: -1; backgroun
 .prose blockquote > * { margin: 0 0 8px; }
 .prose blockquote > :last-child { margin-bottom: 0; }
 .prose blockquote code { background: #fff; }
-#markdown-toc { padding: 24px 28px 24px 48px; border-radius: 28px; background: var(--mist); }
-#markdown-toc ul { margin: 6px 0; }
+
+/* Table of contents: folded above the text, or fixed beside it when there is room */
+.toc { margin-bottom: 32px; border-radius: 24px; background: var(--mist); }
+.toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 24px; font-weight: 600; cursor: pointer; list-style: none; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.toc[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.toc summary:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; border-radius: 8px; }
+.toc nav { padding: 0 24px 20px; }
+.toc ul { margin: 0; padding: 0; list-style: none; }
+.toc ul ul { padding-left: 16px; }
+.toc a { display: block; padding: 6px 0; color: var(--ink); font-size: 15px; line-height: 1.5; text-decoration: none; }
+.toc ul ul a { color: var(--soft); font-size: 14px; }
+.toc a:hover, .toc .here > a { color: var(--rose); }
+.toc .here > a { font-weight: 600; }
+@media (min-width: 1100px) {
+  .with-toc .doc { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 48px; align-items: start; }
+  .with-toc .prose { grid-area: 1 / 1; }
+  .toc { grid-area: 1 / 2; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; margin: 0; border-radius: 0; background: none; }
+  .toc summary { min-height: 0; padding: 0 0 10px; pointer-events: none; }
+  .toc summary::after { display: none; }
+  .toc nav { padding: 0; }
+  /* Long reports have dozens of subsections: list only those of the section being read */
+  .toc li:not(.here) > ul { display: none; }
+}
 
 /* Two reports side by side */
 @media (min-width: 801px) {
