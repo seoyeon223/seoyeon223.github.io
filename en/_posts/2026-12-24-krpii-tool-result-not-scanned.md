@@ -1,5 +1,6 @@
 ---
 title: "Personal data in tool results (tool_result) sent without scanning"
+summary: "Which parts of an AI agent conversation were never scanned, and how I changed it to scan the whole request"
 lang: en
 order: 4
 permalink: /en/writeups/krpii-tool-result-not-scanned/

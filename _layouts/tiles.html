@@ -60,6 +60,9 @@ layout: default
         <span class="badge">{{ post.badge | escape }}</span>
         {%- endif %}
         <strong>{{ post.title | escape }}</strong>
+        {%- if post.summary %}
+        <span>{{ post.summary | escape }}</span>
+        {%- endif %}
       </a>
       {%- endfor %}
     </div>

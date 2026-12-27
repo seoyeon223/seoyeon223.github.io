@@ -1,5 +1,6 @@
 ---
 title: "Another tenant's resident registration number restored through prompt injection"
+summary: "The cause (a client-supplied request ID used as the storage key), five tests that reproduce it, and the fix"
 lang: en
 order: 5
 permalink: /en/writeups/krpii-cross-tenant-token-restore/

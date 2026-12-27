@@ -1,5 +1,6 @@
 ---
 title: "프롬프트 인젝션으로 다른 테넌트의 주민번호가 복원되던 문제"
+summary: "클라이언트가 보낸 요청 ID를 저장 키로 쓴 원인과 재현, 수정"
 lang: ko
 order: 5
 permalink: /writeups/krpii-cross-tenant-token-restore/

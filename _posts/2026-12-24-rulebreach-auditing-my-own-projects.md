@@ -1,5 +1,6 @@
 ---
 title: "점검 도구를 만들어 내 이전 프로젝트 5개에서 취약점 20개를 찾은 과정"
+summary: "서비스마다 다른 규칙을 시험해 자동 점검이 놓친 문제까지 찾고 고친 기록"
 lang: ko
 order: 3
 permalink: /writeups/rulebreach-auditing-my-own-projects/

@@ -1,5 +1,6 @@
 ---
 title: "I built a testing tool and found 20 vulnerabilities in five of my own projects"
+summary: "Writing down the rules each service must keep, testing them, and finding issues the automatic scan missed"
 lang: en
 order: 3
 permalink: /en/writeups/rulebreach-auditing-my-own-projects/
