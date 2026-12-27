@@ -33,8 +33,8 @@ tools:
     try_url: https://seoyeon223.github.io/krpii/
     summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
     tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
-  - name: ruleproof
-    url: /en/projects/ruleproof/
+  - name: rulebreach
+    url: /en/projects/rulebreach/
     summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. The code is private.
     tags: [In progress, Python, Playwright, Docker, DAST]
   - name: LatticeBench
