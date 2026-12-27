@@ -32,8 +32,8 @@
       {%- endif %}
     </nav>
     <button class="theme-toggle" type="button" hidden>
-      <span class="to-pink"><i class="swatch leopard" aria-hidden="true"></i>{% if en %}Pink design{% else %}핑크 디자인{% endif %}</span>
-      <span class="to-blue"><i class="swatch" aria-hidden="true"></i>{% if en %}Blue design{% else %}블루 디자인{% endif %}</span>
+      <span class="to-pink" title="{% if en %}Pink design{% else %}핑크 디자인{% endif %}"><i class="swatch leopard" aria-hidden="true"></i><b class="label">{% if en %}Pink design{% else %}핑크 디자인{% endif %}</b></span>
+      <span class="to-blue" title="{% if en %}Blue design{% else %}블루 디자인{% endif %}"><i class="swatch" aria-hidden="true"></i><b class="label">{% if en %}Blue design{% else %}블루 디자인{% endif %}</b></span>
     </button>
   </header>
   <main id="main" class="wrap">
