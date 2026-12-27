@@ -29,7 +29,7 @@ main { padding-block: 0 80px; }
 /* Sections sit on the page, divided by lines rather than boxes */
 .tile { padding: 0; border-radius: 0; background: none; }
 .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px 64px; }
-.tiles .writeups, .tiles .reports { grid-column: span 1; }
+.tiles .writeups, .tiles .reports { grid-column: span 1; order: 0; }
 .tiles .intro { padding-block: clamp(40px, 6vw, 80px) clamp(48px, 7vw, 96px); }
 .intro h1 { font-weight: 700; font-size: clamp(42px, 5.6vw, 72px); letter-spacing: -0.03em; }
 .highlights li { border-color: #bfd2e8; }
@@ -43,7 +43,7 @@ main { padding-block: 0 80px; }
 .tiles h3 { margin-top: 0; font-size: 24px; color: var(--ink); }
 .tags li { padding: 3px 10px; border-radius: 6px; color: #28456f; }
 
-.posts, .reports .posts { gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
+.posts, .reports .posts { display: flex; gap: 0; margin-top: 12px; border-top: 2px solid var(--ink); }
 .post-link { padding: 20px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 .post-link:hover strong { color: var(--rose); }
 .post-link .badge { padding: 1px 10px; border-radius: 6px; background: var(--blush); color: var(--rose); }
