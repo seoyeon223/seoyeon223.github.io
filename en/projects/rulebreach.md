@@ -11,11 +11,13 @@ redirect_from:
 
 A security assessment tool that attacks **one** authorized service in many ways and reports what needs fixing. It covers web apps, APIs, and AI features built into web apps, such as chatbots and agents. After a fix, it sends the same attacks again to check that they are really blocked.
 
-> **This project is in progress.** The numbers below are as of December 26, 2026. The code is not public.
+> **This is an experimental tool, and it is still poor at finding vulnerabilities in real apps it has not seen before.** On each fresh set of 10 open-source apps with a published CVE, it finds 0 or 1. The results and the reasons are written [below](#why-it-still-misses-so-much) as they are. (As of December 29, 2026)
+
+[View on GitHub](https://github.com/seoyeon223/rulebreach-public){: .button}
 
 | Period | Dec 2026 – ongoing |
-| Type | Personal project, code not public |
-| Use of AI | Used during development. The tool itself does not call a real language model |
+| Type | Personal project, source available. Free to try; selling or redistributing needs permission |
+| Use of AI | Used during development. The tool calls a real language model (Claude) only with `--ai` |
 | Stack | Python, Playwright (browser), Docker |
 | Targets | Web apps, APIs (REST, GraphQL, SOAP), AI features in web apps |
 | Built-in attacks | 85 kinds. Rules specific to a service are added as scenarios |
@@ -24,7 +26,8 @@ A security assessment tool that attacks **one** authorized service in many ways 
 
 - I assessed 5 of my own projects and confirmed 20 issues with real attacks. When I ran it on the latest code on December 26, 9 were fixed and 11 remained.
 - I measured it on 11 deliberately vulnerable public apps, with 355 known answers written down first. The first runs on each app add up to 75 found. After fixing the causes of the misses, the total is 230. **On an unseen app, expect something closer to the first number.**
-- On 3 apps in real use (Gitea, linkding, memos), it raised no false injection or access control findings.
+- I also measured it on real open-source apps with published CVEs. It finds 30 of 40 on apps where I studied the misses and fixed the tool, but **on 10 unseen apps the latest result was 0.**
+- False alarms are still common. In the latest run, 9 of 11 findings rated high or above were false.
 
 Contents
 
@@ -114,6 +117,22 @@ A control is a normal request to compare with. If the same result also appears i
 | Settings and packages | Exposed internal files, CORS, security headers, packages with known vulnerabilities |
 | AI features | Running commands or leaking data through tools, secrets in prompts, endless calls |
 
+### Recently added
+
+I added these between December 26 and 29, after looking at why it missed flaws in real apps.
+
+| Feature | What it does |
+|---|---|
+| Reading the app's code | Reads addresses and input names from the code inside the Docker image, and first attacks requests whose values reach SQL, files, outside requests or commands |
+| Access checks on linked data | Swaps the IDs of data made by two accounts, including data nested inside other data |
+| SSRF through documents | Checks whether the server fetches addresses written in uploaded HTML, Markdown or SVG |
+| Hidden switches | Looks for values such as `debug` that reveal SQL or errors |
+| Waiting out rate limits | Does not count a rate-limited attack as blocked; sends it again once the limit lifts |
+| Real CVE benchmark | Runs on vulnerable and fixed versions of 50 open-source apps and checks whether the tool finds each CVE |
+| AI-written attacks (`--ai`) | Claude reads the app's code and writes attacks. **Not yet run with a real model** |
+
+Even with `--ai`, the AI's word does not decide what counts as an issue. The tool must repeat the attack successfully on a fresh copy, and a second AI conversation that sees only the evidence must agree. So far I have tested only the flow, using fake responses, so I do not know whether it finds more. When it is on, the code the AI reads is sent to Anthropic and usage costs money.
+
 ## Main design decisions
 
 ### 1) Report only what a result confirms
@@ -191,7 +210,7 @@ The last item came from experience. In one test app, the tool's browser clicked 
 
 ## Performance
 
-### How it is measured
+### Practice apps
 
 For each app I **wrote down the known vulnerabilities first**, then ran the tool and counted how many it found. A score on an app used during development overstates how the tool does on an unseen one, so I list the first result and the result after fixes separately.
 
@@ -215,6 +234,22 @@ For each app I **wrote down the known vulnerabilities first**, then ran the tool
 - sqli-labs contains only SQL injection exercises.
 - Apps with many screens do not finish in the time limit, so their numbers vary with how busy the computer is.
 
+### Real CVEs
+
+Practice apps are vulnerable on purpose, so they differ from real ones. I therefore built a benchmark from open-source apps with published CVEs. Each app has one CVE as the answer. I confirmed that it reproduces only on the vulnerable version, then scanned each app for up to 9 minutes.
+
+Each score on unseen apps was measured **only once**. I looked at the reasons for the misses only after writing the score down, fixed the tool, and then picked 10 new apps. The goal was 4 of 10.
+
+| Measurement | Unseen apps | Apps I studied and fixed for |
+|---|---|---|
+| First run | 0 / 10 | 2 / 10 |
+| After the 1st round of fixes | 0 / 10 (same apps) | 10 / 10 |
+| After the 2nd round | 1 / 10 | 18 / 20 |
+| After the 3rd round | 1 / 10 | 24 / 30 |
+| After the 4th round | **0 / 10** | **30 / 40** |
+
+The right column keeps growing, but the left column, the one that matters, has not improved. The right column also includes some apps that I did not rerun, using their earlier results.
+
 ### False alarms
 
 Finding many vulnerabilities is of little use if there are also many false alarms. I ran the tool on 3 apps in real use.
@@ -227,6 +262,17 @@ Finding many vulnerabilities is of little use if there are also many false alarm
 
 All of them concern settings and login protection. There were no false injection or access control findings.
 
+More apps told a different story. I checked every finding rated high or above on unseen real apps.
+
+| Measurement | Findings | False |
+|---|---|---|
+| After the 2nd round of fixes | 12 | 5 |
+| After the 3rd round | 4 | 4 |
+| After the 4th round | 11 | 9 |
+| **Total** | **27** | **18** |
+
+I fixed the causes each time, but new apps produced new kinds of false alarms. The last 9 all came from one app. I fixed their causes but have not rescanned that app.
+
 ### Results on my own projects
 
 | | High | Medium | Low | Total |
@@ -234,7 +280,35 @@ All of them concern settings and login protection. There were no false injection
 | Found at first (Dec 24) | 6 | 9 | 5 | 20 |
 | Remaining in the latest code (Dec 26) | 1 | 6 | 4 | 11 |
 
+## Why it still misses so much
+
+This is my current conclusion after opening up the apps it missed. The first two points come from the measurements. The third is my guess based on them.
+
+### 1) It reaches the right address but does not know what is wrong there
+
+At first, most misses happened because the tool never reached the vulnerable request. Once it could read the app's code, it learned the right address in 8 of 10 unseen apps. It still found none of the flaws.
+
+| App | What it did | What it did not know |
+|---|---|---|
+| Snipe-IT | Attacked the vulnerable address in several ways | That this user **should not see** that data |
+| Dolibarr | Put a script in the vulnerable value | That another value must be sent with it before it appears on the page |
+| LobeChat | Learned the vulnerable address | That the request body must be a plain URL |
+
+A person reading the code would notice, "Only admins should use this, but nothing checks." This tool sends a fixed set of attacks and does not know how the app is supposed to behave.
+
+I also checked whether it simply ran out of time. I rescanned these three apps for 27 minutes each instead of 9, and it still missed all three.
+
+### 2) New rules do not carry over to new apps
+
+When I study a miss and add a rule, the tool finds that app's flaw. The next app's flaw has a different cause. Over four rounds of fixes, the score on unseen apps stayed at 0 or 1. It memorized the answers without learning how to solve the problem.
+
+### 3) So it seems to need judgment more than rules
+
+I think the missing part is reading an app's code and guessing what could break there. I added `--ai` to fill that gap. I have not measured it yet, so I do not know whether this guess is right.
+
 ## Limitations
+
+- **I have not compared it with other tools.** I do not know whether it does better than free scanners such as ZAP.
 
 - **There is a lot the automatic scan does not know.** Features that continue by email or text message, flows through a real payment provider and service-specific rules need scenarios.
 - **APIs that appear on no screen** are hard for it to find.
@@ -244,8 +318,12 @@ All of them concern settings and login protection. There were no false injection
 
 ## Plans
 
-1. **Fewer weak areas**: add attacks for the areas above and measure them by the first result on unseen apps.
-2. **Adding an LLM**: have it read a service and draft rules and scenarios. The current score without an LLM is the baseline for measuring how much it helps.
+I am publishing the code and will decide whether to continue after hearing what people think. If I do, this is the order.
+
+1. **Measure `--ai`**: compare results with the AI off and on, using 10 new apps. Naming a CVE the model already learned is not skill, so I will use only CVEs published after the model's training data ends.
+2. **Cut false alarms**: the goal is zero false findings rated high or above.
+
+If you try it and have thoughts, or it missed something, please open a [GitHub issue](https://github.com/seoyeon223/rulebreach-public/issues).
 
 ## Rules of use
 
