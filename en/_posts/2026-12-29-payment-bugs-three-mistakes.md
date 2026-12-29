@@ -4,7 +4,7 @@ summary: "How apps end up shipping orders nobody paid for, what careful payment 
 badge: Research · 69 CVEs
 badge_quiet: true
 lang: en
-order: 2
+order: 3
 permalink: /en/writeups/payment-bugs-three-mistakes/
 alt_url: /writeups/payment-bugs-three-mistakes/
 ---

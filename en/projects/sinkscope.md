@@ -20,6 +20,7 @@ A tool that reads the source code of an AI agent and finds **where a value chose
 - On paths randomly picked from real packages that Map listed with no guard or a weak one, precision was 73%. After I fixed causes of false positives, it was 80% on newly picked paths. An AI judged them by reading the code, and [a correct path is not always a vulnerability](#measuring-precision-on-real-packages).
 - Reading code shows **whether** a check exists, but not always whether the check is **good enough**. So a separate step calls the tool and attacks it, and when the attack is stopped, tries to get around the check.
 - Of 442 paths found in 9 real packages, the share whose tool could be loaded rose from 43% to 83%. Of 10 published CVE cases, the number reproduced with a real attack rose from 0 to 5.
+- On published vulnerabilities not used in development, it found 6 of 20 in a first measurement and 9 of 18 in a second. The method, the reasons for the misses, the design and case studies are in the [technical deep dive]({{ '/en/writeups/sinkscope-taint-analysis/' | relative_url }}).
 - I privately reported some of the issues I confirmed in open-source projects and am waiting for replies. I will add the targets and details once they can be made public.
 
 Contents
@@ -120,7 +121,7 @@ I did not use an LLM in this step. The same code has to give the same result eve
 |---|---|---|
 | Framework support | Recognizes how tools are registered in MCP, LangChain, OpenAI Agents SDK, LlamaIndex, smolagents, AutoGen and others | If a tool is not recognized, the result is zero paths |
 | Seven kinds of sink | Shell, file, SQL, HTTP, code execution, deserialization, template | Each has a different risk and a different way to confirm it |
-| Tracking across functions and files | Follows helper functions up to 3 levels deep, including other files in the same package | In real packages the tool function is thin and the real work is in another file |
+| Tracking across functions and files | Follows helper functions up to 5 levels deep, including other files in the same package | In real packages the tool function is thin and the real work is in another file |
 | Guard detection | Checks each argument separately for path checks, allowlists, `shlex.quote` and so on | Warning about already fixed code would produce too many leads |
 | Weak guards | Marks a check with a known hole, such as one that compares the path before resolving `..`, as "weak" and gives the reason | So breakable code is not skipped just because it has a check |
 | Intended behavior | Marks paths such as a shell tool that exists to run commands, and ranks them low | Keeps a tool's normal job apart from bugs |
@@ -173,7 +174,7 @@ Prove has two modes, and they answer different questions.
 | Question | Does this code have a flaw? | Can a real model be tricked into reaching it? |
 | Method | Calls the tool function with attack arguments | Gives a model the tools and has it read a page with a hidden instruction |
 | Model | Not needed | A local model (Ollama) by default |
-| Languages | Python, TypeScript and JavaScript | Python only |
+| Languages | Python, TypeScript and JavaScript | Python, TypeScript and JavaScript |
 
 They are separate because a model that was not tricked does not make the code safe. Another model or another wording may give a different result. Direct mode shows the flaw in the code regardless of the model, and docker mode shows whether prompt injection can reach it.
 
@@ -373,11 +374,11 @@ I tried 5 file examples I wrote, 3 times each, for 15 attempts per run. Each cel
 
 | Limit | What happens |
 |---|---|
-| Cannot always tell whether a check is good enough | Only holes of a known shape are marked "weak". Any other wrong check still counts as a guard. Weak checks are not told apart in TypeScript |
-| Checks whose result is not used | Counted as a guard even if the code only prints the result and blocks nothing |
+| Cannot always tell whether a check is good enough | Only holes of a known shape are marked "weak". Any other wrong check still counts as a guard. |
+| Python checks whose result is not used | Counted as a guard even if the code only prints the result and blocks nothing |
 | Check functions judged by name | A function with `check`, `safe` or `valid` in its name counts as a guard without looking inside |
 | Values cleaned with `re.sub` | Still warned about even when they are safe |
-| Helper functions 4 or more levels deep | The path is cut off and missed |
+| Helper functions 6 or more levels deep | The path is cut off and missed |
 | Values stored on an object and used in another method | Not followed, so missed |
 | Unfamiliar ways of registering tools | Zero results. **Zero does not mean safe** |
 
@@ -425,8 +426,8 @@ Merging everything would add features but also false positives. So I measured th
 
 ## What comes next
 
-1. Stop counting checks whose result is not used as guards, and reduce the remaining false positives
-2. Collect at least 10 published CVEs not used for tuning and measure the detection rate again
+1. Stop counting Python checks whose result is not used as guards, and reduce the remaining false positives
+2. Collect newly published CVEs and measure the improved tool on code it has not seen
 3. Measure how many of the paths that left a canary are real vulnerabilities
 4. Add bypass attempts to docker mode and measure with more models
 5. Add cases and detailed write-ups once the reported issues are public
