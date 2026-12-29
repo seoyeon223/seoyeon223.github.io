@@ -45,8 +45,9 @@ tools:
     tags: [Rust → WASM, 온디바이스 NER, Cloudflare Workers, Prompt Injection, Fuzzing]
   - name: rulebreach
     url: /projects/rulebreach/
-    try_url: https://github.com/seoyeon223/rulebreach-public
-    try_label: GitHub에서 보기
+    try_url: /projects/rulebreach/#사용해-보기
+    try_label: 사용해 보기
+    repo_url: https://github.com/seoyeon223/rulebreach-public
     summary: 허가받은 서비스 하나를 격리된 복제본에서 공격 85종으로 점검하고, 고칠 것과 재점검 결과를 보고서로 알려 주는 도구입니다. 처음 보는 실제 앱에서는 아직 약하고, 그 이유도 적었습니다.
     tags: [시험판, Python, Playwright, Docker, DAST]
   - name: LatticeBench

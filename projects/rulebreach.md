@@ -13,7 +13,7 @@ redirect_from:
 
 > **개발 중인 시험판이고, 처음 보는 실제 앱에서는 아직 취약점을 잘 못 찾습니다.** 공개된 CVE가 있는 오픈소스를 새로 10개씩 골라 점검하면 0~1개를 찾습니다. 결과와 이유를 [아래](#왜-아직-잘-못-찾을까)에 그대로 적었습니다. (2026년 12월 29일 기준)
 
-[GitHub에서 보기](https://github.com/seoyeon223/rulebreach-public){: .button}
+[사용해 보기](#사용해-보기){: .button} [GitHub에서 보기](https://github.com/seoyeon223/rulebreach-public){: .button .outline}
 
 | 기간 | 2026.12 ~ 진행 중 |
 | 형태 | 개인 프로젝트, 코드 공개. 시험해 보는 것은 자유, 판매와 재배포는 허락 필요 |
@@ -35,6 +35,23 @@ redirect_from:
 {:toc}
 
 ---
+
+## 사용해 보기
+
+웹페이지에서 바로 쓰는 도구가 아니라 **내 컴퓨터에서 실행하는 도구**입니다. Python 3.12 이상과 Docker가 필요하고, 처음 한 번은 브라우저 이미지(약 1GB)를 내려받습니다. 저장소에 든 연습용 가게 앱으로 시험해 볼 수 있습니다.
+
+```bash
+git clone https://github.com/seoyeon223/rulebreach-public
+cd rulebreach-public
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e .
+
+ruleproof check targets/mini-shop/scope.yaml    # 설정 파일이 맞는지만 확인
+ruleproof run   targets/mini-shop/scope.yaml    # 점검하고 runs/ 안에 report.md 작성
+```
+
+설치되는 명령의 이름은 아직 예전 이름인 `ruleproof`입니다. 내 앱을 점검하는 방법은 [README의 "새 대상 추가하기"](https://github.com/seoyeon223/rulebreach-public#새-대상-추가하기)에 있습니다. 직접 만들었거나 허가받은 앱에만 써 주세요.
 
 ## 만든 이유
 

@@ -13,7 +13,7 @@ A security assessment tool that attacks **one** authorized service in many ways 
 
 > **This is an experimental tool, and it is still poor at finding vulnerabilities in real apps it has not seen before.** On each fresh set of 10 open-source apps with a published CVE, it finds 0 or 1. The results and the reasons are written [below](#why-it-still-misses-so-much) as they are. (As of December 29, 2026)
 
-[View on GitHub](https://github.com/seoyeon223/rulebreach-public){: .button}
+[Try it](#try-it){: .button} [View on GitHub](https://github.com/seoyeon223/rulebreach-public){: .button .outline}
 
 | Period | Dec 2026 – ongoing |
 | Type | Personal project, source available. Free to try; selling or redistributing needs permission |
@@ -35,6 +35,23 @@ Contents
 {:toc}
 
 ---
+
+## Try it
+
+This is **a tool you run on your own computer**, not a web page. It needs Python 3.12 or later and Docker, and downloads a browser image (about 1 GB) the first time. The repository includes a small practice shop to try it on.
+
+```bash
+git clone https://github.com/seoyeon223/rulebreach-public
+cd rulebreach-public
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e .
+
+ruleproof check targets/mini-shop/scope.yaml    # only checks the settings file
+ruleproof run   targets/mini-shop/scope.yaml    # scans and writes report.md under runs/
+```
+
+The installed command still has the old name, `ruleproof`. To assess your own app, see ["Adding a new target" in the README](https://github.com/seoyeon223/rulebreach-public#새-대상-추가하기). The README and the reports are in Korean for now. Use it only on apps you own or are authorized to test.
 
 ## Why I built it
 
