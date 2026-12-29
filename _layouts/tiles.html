@@ -43,6 +43,9 @@ layout: default
         {%- if tool.try_url %}
         <a class="button" href="{{ tool.try_url }}" aria-label="{{ tool.name }} {{ tool.try_label | default: page.try_label }}">{{ tool.try_label | default: page.try_label }}</a>
         {%- endif %}
+        {%- if tool.repo_url %}
+        <a class="button outline" href="{{ tool.repo_url }}" aria-label="{{ tool.name }} GitHub">GitHub</a>
+        {%- endif %}
         <a class="button{% if tool.try_url %} outline{% endif %}" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
       </div>
     </article>
