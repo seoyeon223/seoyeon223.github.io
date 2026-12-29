@@ -22,7 +22,7 @@ alt_url: /projects/krpii/
 - GitHub: [seoyeon223/krpii](https://github.com/seoyeon223/krpii)
 - Security assessment report: [KrPII Gateway Security Assessment Report]({{ '/en/reports/krpii-security-assessment/' | relative_url }})
 - Original review notes: [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md) (Korean)
-- Benchmark: [benchmark/](https://github.com/seoyeon223/krpii/tree/main/benchmark)
+- Benchmark: [comparison with regex, Presidio and a small LLM]({{ '/en/writeups/krpii-benchmark/' | relative_url }}), [code and results](https://github.com/seoyeon223/krpii/tree/main/benchmark)
 
 | Period | May 2026 – Dec 2026 |
 | Type | Personal project, open source (code MIT, built-in model CC BY-SA 4.0) |
@@ -280,7 +280,7 @@ Reproduction, remediation and verification for all 8 are in the [security assess
 | Area | Contents |
 |---|---|
 | Rust | 42 unit tests, 10 property-based tests (proptest), 2 doc tests |
-| Gateway | 105: isolation, tool paths and body traversal, property-based (fast-check), masking, abuse limits/stream/budget, NER failure, built-in model and result reuse, Gemini, key issuing |
+| Gateway | 110: isolation, tool paths and body traversal, property-based (fast-check), masking, abuse limits/stream/budget, NER failure, built-in model and result reuse, Gemini, key issuing |
 | Web page | 23, including masking Excel, CSV and text files with the real model |
 | NER server | 16 |
 | Fuzzing | 2 cargo-fuzz targets; after the fixes, 700k–950k executions per target with no findings. Failing inputs are kept as seeds and run first |
@@ -296,7 +296,7 @@ All configurations are in one table. Values are **recall / precision**; a single
 |---|---|---|---|---|---|---|---|
 | **KrPII built-in model** (web page, gateway) | 15.5 MB | **84.6% / 98.0%** | 77% | 50% | 89.3% / 94.6% | 93.6% / 98.5% | 97.4% / 99.2% |
 | KrPII NER server (gateway) | Separate server | 67.2% / 97.9% | 46% | 1% | 88.9% / 95.9% | 81.0% / 97.9% | 81.9% / 97.7% |
-| KrPII rules only (gateway `fast`) | None | Not measured | Not detected | Not detected | Not measured | Not detected | 57.8% / 98.6% |
+| KrPII rules only (gateway `fast`) | None | 45.2% / 100% | Not detected | Not detected | 54.1% / 100% | Not detected | 57.8% / 98.6% |
 | ko-pii default | None (rules) | 78.0% / 89.0% | 61% | 68% | 61.4% / 87.6% | 33.7% / 73.3% | 89.9% / 93.1% |
 | ko-pii + Veil model | 143 MB | 97.1% / 99.3% | 98% | 92% | 94.4% / 98.2% | 95.1% / 99.3% | 99.5% / 99.6% |
 | Presidio + Korean model | – | 53.8% / 89.0% | 47% | 13% | 67.4% / 81.4% | 79.9% / 96.2% | 70.2% / 96.3% |
@@ -321,7 +321,9 @@ Some rules were changed based on these measurements: adding per-bank account for
 
 ### Evasion test
 
-In the evasion test (10 techniques), zero-width characters, full-width digits, changed separators and inserted spaces went from 0% to 100% after normalization. Look-alike characters, numbers written out in Korean, base64 and split messages remain at 0%.
+In the evasion test (10 techniques), zero-width characters, full-width digits, changed separators and inserted spaces went from 0% to 100% after normalization. Look-alike characters, numbers written out in Korean, base64 and split messages remain at 0%. This test covers only numbers and emails.
+
+I tested names and addresses separately, and found and fixed a leak where names and addresses with zero-width characters were missed. The [benchmark post]({{ '/en/writeups/krpii-benchmark/' | relative_url }}) has those results, along with false positive rates, latency, spacing changes and addresses that look like ordinary nouns.
 
 ## Limitations
 

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="460" viewBox="0 0 800 460" role="img" aria-label="Latency per document and accuracy (business documents, upper left is better)">
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;fill:#161214;paint-order:stroke;stroke:#fff3f7;stroke-width:4px}.t{font-size:17px;font-weight:600}.v{font-weight:600}.a{fill:#5c4b52;font-size:13px}</style>
+<rect width="800" height="460" rx="24" fill="#fff3f7"/><text x="24" y="36" class="t">Latency per document and accuracy (business documents, upper left is better)</text><text x="24" y="62" class="a">F1</text>
+<path d="M70 400.0H770" stroke="#f3cddb"/><text x="60" y="405.0" text-anchor="end" class="a">0.5</text>
+<path d="M70 335.2H770" stroke="#f3cddb"/><text x="60" y="340.2" text-anchor="end" class="a">0.6</text>
+<path d="M70 270.4H770" stroke="#f3cddb"/><text x="60" y="275.4" text-anchor="end" class="a">0.7</text>
+<path d="M70 205.6H770" stroke="#f3cddb"/><text x="60" y="210.6" text-anchor="end" class="a">0.8</text>
+<path d="M70 140.8H770" stroke="#f3cddb"/><text x="60" y="145.8" text-anchor="end" class="a">0.9</text>
+<path d="M70 76.0H770" stroke="#f3cddb"/><text x="60" y="81.0" text-anchor="end" class="a">1.0</text>
+<text x="70.0" y="424" text-anchor="middle" class="a">0.01 ms</text>
+<text x="177.7" y="424" text-anchor="middle" class="a">0.1 ms</text>
+<text x="285.4" y="424" text-anchor="middle" class="a">1 ms</text>
+<text x="393.1" y="424" text-anchor="middle" class="a">10 ms</text>
+<text x="500.8" y="424" text-anchor="middle" class="a">100 ms</text>
+<text x="608.5" y="424" text-anchor="middle" class="a">1 s</text>
+<text x="716.2" y="424" text-anchor="middle" class="a">10 s</text>
+<text x="420.0" y="446" text-anchor="middle" class="a">Latency per document, p50 (log scale)</text>
+<circle cx="110.0" cy="292.4" r="7" fill="#5c4b52" stroke="#fff3f7" stroke-width="2"/><text x="123.0" y="297.4" text-anchor="start">Plain regex</text>
+<circle cx="129.9" cy="320.9" r="7" fill="#5c4b52" stroke="#fff3f7" stroke-width="2"/><text x="142.9" y="336.9" text-anchor="start">KrPII, rules only</text>
+<circle cx="295.5" cy="185.5" r="7" fill="#5c4b52" stroke="#fff3f7" stroke-width="2"/><text x="308.5" y="190.5" text-anchor="start">ko-pii defaults</text>
+<circle cx="399.8" cy="289.8" r="7" fill="#5c4b52" stroke="#fff3f7" stroke-width="2"/><text x="412.8" y="294.8" text-anchor="start">Presidio + Korean model</text>
+<circle cx="478.9" cy="87.7" r="7" fill="#5c4b52" stroke="#fff3f7" stroke-width="2"/><text x="465.9" y="92.7" text-anchor="end">ko-pii + Veil (143 MB)</text>
+<circle cx="506.2" cy="135.6" r="7" fill="#cf2a66" stroke="#fff3f7" stroke-width="2"/><text x="519.2" y="140.6" text-anchor="start" class="v">KrPII (15.5 MB)</text>
+<circle cx="711.0" cy="203.7" r="7" fill="#5c4b52" stroke="#fff3f7" stroke-width="2"/><text x="741.0" y="231.7" text-anchor="end">Qwen3.5 2B (1.28 GB, 120 docs)</text>
+</svg>
