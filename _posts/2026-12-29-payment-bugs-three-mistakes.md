@@ -4,7 +4,7 @@ summary: "아무도 돈을 내지 않은 주문이 배송되는 이유, 안전�
 badge: 리서치 · CVE 69건
 badge_quiet: true
 lang: ko
-order: 2
+order: 3
 permalink: /writeups/payment-bugs-three-mistakes/
 alt_url: /en/writeups/payment-bugs-three-mistakes/
 ---

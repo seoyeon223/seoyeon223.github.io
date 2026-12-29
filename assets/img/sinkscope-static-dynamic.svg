@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="452" viewBox="0 0 800 452" role="img" aria-label="정적 분석의 결과가 동적 확인의 입력이 되고, 확인 결과가 순위로 돌아가는 흐름">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#594c53"/></marker></defs>
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;fill:#161214;text-anchor:middle}.b{font-weight:600;font-size:15px}.s{font-size:13px;fill:#594c53}.l{text-anchor:start}</style>
+<rect width="800" height="452" rx="24" fill="#fff3f7"/>
+<text x="28" y="36" class="b l">정적 분석이 찾은 길을 동적 확인이 시험하는 순서</text>
+<rect x="28" y="60" width="216" height="104" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="136.0" y="96.0" class="b">Map (정적)</text><text x="136.0" y="117.0" class="s">도구 인자가 위험한 함수에</text><text x="136.0" y="138.0" class="s">닿는 길을 찾음</text>
+<rect x="292" y="60" width="216" height="104" rx="14" fill="#ffe6ee" stroke="#f59dbc" stroke-width="1.5"/><text x="400.0" y="96.0" class="b">길 하나의 기록</text><text x="400.0" y="117.0" class="s">도구, 인자, sink 종류,</text><text x="400.0" y="138.0" class="s">guard 상태</text>
+<rect x="556" y="60" width="216" height="104" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="664.0" y="96.0" class="b">공격 값과 판정 기준 선택</text><text x="664.0" y="117.0" class="s">sink 종류에 맞는</text><text x="664.0" y="138.0" class="s">무해한 표식</text>
+<path d="M244 112L289 112" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M508 112L553 112" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M664 164L664 211" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="556" y="214" width="216" height="96" rx="14" fill="#ffb9d0" stroke="#f59dbc" stroke-width="1.5"/><text x="664.0" y="246.0" class="b">Prove direct</text><text x="664.0" y="267.0" class="s">도구를 직접 호출</text><text x="664.0" y="288.0" class="s">모델 없음</text>
+<rect x="292" y="214" width="216" height="96" rx="14" fill="#ffb9d0" stroke="#f59dbc" stroke-width="1.5"/><text x="400.0" y="246.0" class="b">Prove docker</text><text x="400.0" y="267.0" class="s">격리된 컨테이너에서</text><text x="400.0" y="288.0" class="s">모델이 속는지 확인</text>
+<rect x="28" y="214" width="216" height="96" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="136.0" y="246.0" class="b">Rank</text><text x="136.0" y="267.0" class="s">정적, 동적 결과를 합쳐</text><text x="136.0" y="288.0" class="s">점수를 다시 계산</text>
+<path d="M556 262L511 262" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M292 262L247 262" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M664 310L664 357" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="292" y="360" width="480" height="64" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/><text x="532.0" y="386.5" class="b">표식이 남지 않으면 “확인 안 됨”</text><text x="532.0" y="407.5" class="s">안전하다는 뜻이 아니므로 길은 목록에 그대로 둠</text>
+<path d="M136 310L136 357" fill="none" stroke="#594c53" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="28" y="360" width="216" height="64" rx="14" fill="#ffe6ee" stroke="#f59dbc" stroke-width="1.5"/><text x="136.0" y="386.5" class="b">사람</text><text x="136.0" y="407.5" class="s">취약점인지 판단</text>
+</svg>
