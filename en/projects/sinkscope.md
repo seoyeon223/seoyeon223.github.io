@@ -416,7 +416,7 @@ There were two tools at first. sinkscope was strong at finding paths in code, an
 
 Merging everything would add features but also false positives. So I measured the same packages before and after, and checked that results on the examples did not get worse.
 
-## What I learned
+## Takeaways
 
 - **A tool that passes only its author's tests cannot be trusted.** The gap between 92.9% on examples and zero real cases was the biggest lesson.
 - **Running comes before attacking.** Had I not counted "not broken" and "could not run" separately, I would not have known that more than half of the tools were never tested.

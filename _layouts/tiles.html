@@ -23,7 +23,7 @@ layout: default
       <li>
         <strong>{{ item.title | escape }}</strong>
         {%- if item.url %}
-        <a href="{{ item.url }}">{{ item.detail | escape }}</a>
+        <a href="{{ item.url | relative_url }}">{{ item.detail | escape }}</a>
         {%- elsif item.detail %}
         <span>{{ item.detail | escape }}</span>
         {%- endif %}
@@ -41,7 +41,7 @@ layout: default
       <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
       <div class="actions">
         {%- if tool.try_url %}
-        <a class="button" href="{{ tool.try_url }}" aria-label="{{ tool.name }} {{ page.try_label }}">{{ page.try_label }}</a>
+        <a class="button" href="{{ tool.try_url }}" aria-label="{{ tool.name }} {{ tool.try_label | default: page.try_label }}">{{ tool.try_label | default: page.try_label }}</a>
         {%- endif %}
         <a class="button{% if tool.try_url %} outline{% endif %}" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
       </div>

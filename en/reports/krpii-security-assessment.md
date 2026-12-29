@@ -3,6 +3,9 @@ layout: page
 title: KrPII Gateway Security Assessment Report
 permalink: /en/reports/krpii-security-assessment/
 alt_url: /reports/krpii-security-assessment/
+redirect_from:
+  - /en/writeups/krpii-cross-tenant-token-restore/
+  - /en/writeups/krpii-tool-result-not-scanned/
 ---
 
 AI was used
@@ -26,7 +29,7 @@ The review found 8 issues, all fixed in code, plus 5 functional defects that wer
 
 The most important are **another customer's RRN being restored through prompt injection (KRPII-01)** and **an agent's tool results being sent without scanning (KRPII-03)**. Both paths exist only because the service sits in front of an LLM.
 
-Because this is a university student's portfolio document, it also explains the background needed to follow the findings: why personal data leaks matter, and how LLM security differs from traditional web security.
+The report also explains the background needed to follow the findings: why personal data leaks matter, and how LLM security differs from traditional web security.
 
 ## 2. Background
 
@@ -231,8 +234,6 @@ Through prompt injection, a tenant could obtain another tenant's personal data b
 
 **Residual risk**: values within the same request can still be restored through injection. If an application sends outside text (for example, a received email) together with a user's personal data in one request and shows the response to an outside party, data can be exposed. The `block_on_pii` option or separate requests are recommended for that case.
 
-Full write-up: [Write-up]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }})
-
 ---
 
 ### KRPII-02. Other occurrences of an already-detected value missed (Low) {#krpii-02}
@@ -311,8 +312,6 @@ In agentic use, more personal data travels in tool results (customer database lo
 - Parts that cannot be scanned (base64 images, PDFs, audio, `data:` URLs, `thinking` blocks) are reported in the `X-KrPII-Unscanned` response header.
 
 **Verification**: 12 tests in [`tests/tool-scan.test.ts`](https://github.com/seoyeon223/krpii/blob/main/krpii-gateway/tests/tool-scan.test.ts); reverting the scan scope makes 7 of them fail. A property-based test places personal data at random positions in arbitrarily nested JSON and checks that the outgoing body contains no value and that restoration returns the original body.
-
-Full write-up: [Write-up]({{ '/en/writeups/krpii-tool-result-not-scanned/' | relative_url }})
 
 **Residual risk**: JSON key names are not scanned. JSON numbers above 2^53 are rounded by `JSON.parse` and cannot be checked as originally written. Text inside images and PDFs is not scanned.
 

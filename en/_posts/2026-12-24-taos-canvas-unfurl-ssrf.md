@@ -1,5 +1,6 @@
 ---
 title: "SSRF in taOS link previews: the address checked was not the address connected to"
+summary: "DNS rebinding and two unblocked IP ranges let an agent with a single permission read internal pages"
 badge: Reported externally · Patched
 lang: en
 order: 1

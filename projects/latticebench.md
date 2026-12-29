@@ -10,7 +10,7 @@ alt_url: /en/projects/latticebench/
 - GitHub: [seoyeon223/LatticeBench](https://github.com/seoyeon223/LatticeBench)
 
 | 기간 | 2026.05 ~ 2026.09 (재측정 2026.12) |
-| 형태 | 학부연구생 활동 중 진행한 개인 프로젝트, 오픈소스 (MIT / Apache-2.0) |
+| 형태 | 개인 연구 프로젝트, 오픈소스 (MIT / Apache-2.0) |
 | AI 활용 | 부분 이용함 |
 | 스택 | Rust, Plonky3 (`64b3cc0`), AVX2, Python (Streamlit) |
 | 측정 도구 | Criterion, dhat, pprof |

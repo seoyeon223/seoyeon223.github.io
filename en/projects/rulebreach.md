@@ -3,7 +3,10 @@ layout: page
 title: rulebreach
 permalink: /en/projects/rulebreach/
 alt_url: /projects/rulebreach/
-redirect_from: /en/projects/ruleproof/
+redirect_from:
+  - /en/projects/ruleproof/
+  - /en/writeups/rulebreach-auditing-my-own-projects/
+  - /en/writeups/ruleproof-auditing-my-own-projects/
 ---
 
 A security assessment tool that attacks **one** authorized service in many ways and reports what needs fixing. It covers web apps, APIs, and AI features built into web apps, such as chatbots and agents. After a fix, it sends the same attacks again to check that they are really blocked.
@@ -190,7 +193,7 @@ The last item came from experience. In one test app, the tool's browser clicked 
 
 ### How it is measured
 
-For each app I **wrote down the known vulnerabilities first**, then ran the tool and counted how many it found. A score on an app used during development is like retaking an exam after studying the questions, so I list the first result and the result after fixes separately.
+For each app I **wrote down the known vulnerabilities first**, then ran the tool and counted how many it found. A score on an app used during development overstates how the tool does on an unseen one, so I list the first result and the result after fixes separately.
 
 | App | First result | After fixes |
 |---|---|---|
@@ -230,8 +233,6 @@ All of them concern settings and login protection. There were no false injection
 |---|---|---|---|---|
 | Found at first (Dec 24) | 6 | 9 | 5 | 20 |
 | Remaining in the latest code (Dec 26) | 1 | 6 | 4 | 11 |
-
-The [write-up]({{ '/en/writeups/rulebreach-auditing-my-own-projects/' | relative_url }}) explains why the code ended up that way and how to fix each issue.
 
 ## Limitations
 

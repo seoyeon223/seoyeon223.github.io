@@ -10,7 +10,7 @@ A research project measuring what it costs to compute SWIFFT, a lattice-based ha
 - GitHub: [seoyeon223/LatticeBench](https://github.com/seoyeon223/LatticeBench)
 
 | Period | May 2026 – Sep 2026 (re-measured Dec 2026) |
-| Type | Personal project carried out while an undergraduate researcher, open source (MIT / Apache-2.0) |
+| Type | Personal research project, open source (MIT / Apache-2.0) |
 | Use of AI | Used in part |
 | Stack | Rust, Plonky3 (`64b3cc0`), AVX2, Python (Streamlit) |
 | Measurement tools | Criterion, dhat, pprof |
