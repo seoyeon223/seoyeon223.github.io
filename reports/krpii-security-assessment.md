@@ -3,6 +3,9 @@ layout: page
 title: KrPII Gateway 보안 진단 보고서
 permalink: /reports/krpii-security-assessment/
 alt_url: /en/reports/krpii-security-assessment/
+redirect_from:
+  - /writeups/krpii-cross-tenant-token-restore/
+  - /writeups/krpii-tool-result-not-scanned/
 ---
 
 AI를 이용함
@@ -26,7 +29,7 @@ AI를 이용함
 
 가장 중요한 항목은 **프롬프트 인젝션으로 다른 고객의 주민번호가 복원되던 문제(KRPII-01)**와 **에이전트의 도구 호출 결과가 검사 없이 전송되던 문제(KRPII-03)**입니다. 두 항목 모두 LLM 서비스에서만 생기는 경로였습니다.
 
-이 보고서는 대학생 포트폴리오로 쓰는 문서라서, 발견 사항만이 아니라 이해에 필요한 배경 개념(개인정보 유출이 왜 문제인지, LLM 보안이 기존 웹 보안과 무엇이 다른지)도 함께 정리했습니다.
+발견 사항을 이해하는 데 필요한 배경(개인정보 유출이 왜 문제인지, LLM 보안이 기존 웹 보안과 무엇이 다른지)도 함께 정리했습니다.
 
 ## 2. 배경
 
@@ -231,8 +234,6 @@ Cloudflare는 Worker 메모리와 마스터 키를 모두 다루므로 신뢰해
 
 **남은 위험**: 같은 요청 안의 값은 여전히 인젝션으로 복원할 수 있습니다. 앱이 외부에서 받은 글(예: 받은 이메일)과 사용자 개인정보를 한 요청에 같이 보내고 응답을 외부에 보여 주면 노출될 수 있습니다. 이 경우 `block_on_pii` 옵션이나 요청 분리를 권장합니다.
 
-자세한 과정: [Write-up]({{ '/writeups/krpii-cross-tenant-token-restore/' | relative_url }})
-
 ---
 
 ### KRPII-02. 같은 값의 다른 출현 탐지 누락 (낮음) {#krpii-02}
@@ -311,8 +312,6 @@ Cloudflare는 Worker 메모리와 마스터 키를 모두 다루므로 신뢰해
 - 검사할 수 없는 부분(base64 이미지·PDF·오디오, `data:` URL, `thinking` 블록)은 응답 헤더 `X-KrPII-Unscanned`로 알립니다.
 
 **검증**: [`tests/tool-scan.test.ts`](https://github.com/seoyeon223/krpii/blob/main/krpii-gateway/tests/tool-scan.test.ts) 12개. 검사 범위를 수정 전처럼 되돌리면 7개가 실패합니다. 임의 깊이 JSON의 임의 위치에 개인정보를 넣고, 나가는 본문에 값이 없는지와 복원 후 원래 본문으로 돌아오는지 확인하는 속성 기반 테스트도 추가했습니다.
-
-자세한 과정: [Write-up]({{ '/writeups/krpii-tool-result-not-scanned/' | relative_url }})
 
 **남은 위험**: JSON 키 이름은 검사하지 않습니다. 2^53을 넘는 JSON 숫자는 `JSON.parse`가 반올림해서 원래 값으로 검사할 수 없습니다. 이미지·PDF 안의 글자는 검사하지 않습니다.
 

@@ -155,13 +155,18 @@ body::before { content: ""; position: absolute; inset: 0; z-index: -1; backgroun
   .toc li:not(.here) > ul { display: none; }
 }
 
+/* With an odd number of projects, the first one takes the whole row */
+@media (min-width: 880px) {
+  .projects > article:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .projects > article:first-child:nth-last-child(odd) p { max-width: 760px; }
+}
+
 /* Two reports side by side */
 @media (min-width: 801px) {
   .reports .posts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 800px) {
-  .site-header .theme-toggle { order: 1; }
-  .site-header nav { order: 2; width: 100%; margin-left: 0; }
+  .site-header nav { width: 100%; margin-left: 0; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .tiles .tile { grid-column: 1; }
   .tiles .intro { grid-template-columns: minmax(0, 1fr); gap: 24px; }

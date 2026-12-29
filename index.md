@@ -1,49 +1,59 @@
 ---
 layout: tiles
-title: Home
+title: Portfolio
+lang: en
 permalink: /
-alt_url: /en/
-description: 보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 제보합니다.
-email_label: 이메일 보내기
-highlights_label: 주요 실적
+alt_url: /ko/
+redirect_from: /en/
+description: I build security tools, and find and report vulnerabilities in web apps and AI agents.
+email_label: Send email
+highlights_label: Highlights
 highlights:
-  - title: 취약점 6건 제보, 1건 패치 완료
+  - title: 6 vulnerabilities reported, 1 patched
   - title: taOS SSRF
-    detail: GHSA-24p3-9rhr-5qmg · CVE 요청 중
+    detail: GHSA-24p3-9rhr-5qmg · CVE requested
     url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
-  - title: AI Box 회사 개발 인턴 3개월
-writeups_intro: 찾은 문제와 재현, 수정 과정을 정리합니다.
-more_label: 자세히 보기
-try_label: 바로 써 보기
-reports_intro: 점검 범위와 결과, 조치 방법을 담은 보고서입니다.
-reports_status: 준비 중
+  - title: falsepaid, open source
+    detail: Finds known payment flaws in 6 real apps
+    url: /en/projects/falsepaid/
+writeups_intro: Vulnerability research and analysis, from root cause to fix.
+more_label: Read more
+try_label: Try it now
+reports_intro: What I tested, what I found, and how to fix it.
+reports_status: Coming soon
 reports:
-  - title: AI에게 맡겨 만든 쇼핑몰과 챗봇, 몽글샵 모의해킹 보고서
-    url: /reports/mongle-shop-security-assessment/
-    summary: 보안 요구 없이 LLM으로만 만든 서비스에서 재현한 취약점 18건, 찾은 방법, LLM으로만 개발하면 위험한 이유
-  - title: KrPII Gateway 보안 진단 보고서
-    url: /reports/krpii-security-assessment/
-    summary: 점검 범위와 방법, 발견 사항 8건(높음 2, 중간 3, 낮음 3)의 재현·조치·검증, 남은 위험
+  - title: "Mongle Shop: Penetration Test Report on an AI-Built Store and Chatbot"
+    url: /en/reports/mongle-shop-security-assessment/
+    summary: 18 vulnerabilities reproduced in a service built by an LLM with no security requirements, how I found them, and why developing with an LLM alone is risky
+  - title: KrPII Gateway Security Assessment Report
+    url: /en/reports/krpii-security-assessment/
+    summary: Scope and methods; reproduction, remediation and verification for 8 findings (2 high, 3 medium, 3 low); residual risks
 tools:
+  - name: falsepaid
+    url: /en/projects/falsepaid/
+    try_url: https://github.com/seoyeon223/falsepaid
+    try_label: View on GitHub
+    summary: A command-line tool that tests whether an app can be tricked into marking unpaid orders as paid. It stands in for Stripe, PayPal, Mollie or Toss Payments, attacks the checkout of an app you run locally, and checks which orders ended up paid.
+    tags: [Open source, Node.js, Payments, Webhooks, Business Logic]
   - name: sinkscope
-    url: /projects/sinkscope/
-    summary: AI 에이전트 코드에서 모델이 고른 값이 위험한 함수까지 흘러가는 길을 찾고, 무해한 공격을 실제로 넣어 뚫리는지 확인하는 도구입니다. 코드는 비공개입니다.
-    tags: [진행 중, Python, Taint Analysis, MCP, Prompt Injection, Docker]
+    url: /en/projects/sinkscope/
+    summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then sends a harmless attack to see whether it really breaks. The code is private.
+    tags: [In progress, Python, Taint Analysis, MCP, Prompt Injection, Docker]
   - name: KrPII
-    url: /projects/krpii/
+    url: /en/projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
-    summary: 하나의 탐지 엔진, 두 가지 사용법. 한국어 개인정보를 파일에서도, LLM에 보내는 프롬프트에서도 가립니다. 이름·주소 모델이 15.5MB로 작아 브라우저 안에서 돌고, 파일을 어디로도 보내지 않습니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
-    tags: [Rust → WASM, 온디바이스 NER, Cloudflare Workers, Prompt Injection, Fuzzing]
+    summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
+    tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
   - name: rulebreach
-    url: /projects/rulebreach/
-    summary: 허가받은 서비스 하나를 격리된 복제본에서 공격 85종으로 점검하고, 고칠 것과 재점검 결과를 보고서로 알려 주는 도구입니다. 코드는 비공개입니다.
-    tags: [진행 중, Python, Playwright, Docker, DAST]
+    url: /en/projects/rulebreach/
+    summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. The code is private.
+    tags: [In progress, Python, Playwright, Docker, DAST]
   - name: LatticeBench
-    url: /projects/latticebench/
-    summary: 격자 기반 해시 SWIFFT를 영지식 증명(STARK) 안에서 계산하는 비용을 Keccak, Poseidon2와 비교한 연구입니다.
+    url: /en/projects/latticebench/
+    summary: Research measuring what the lattice-based hash SWIFFT costs inside a zero-knowledge proof (STARK), compared with Keccak and Poseidon2.
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 제보합니다.
+I build security tools, and find and report vulnerabilities in web apps and AI agents.
 
-보안·인공지능 복수전공
+Application security · Payment and business logic flaws · LLM and agent security

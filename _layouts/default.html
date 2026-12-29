@@ -1,12 +1,16 @@
 {%- assign en = false -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- endif -%}
-{%- assign home = "/" -%}{%- if en -%}{%- assign home = "/en/" -%}{%- endif -%}
+{%- assign home = "/ko/" -%}{%- if en -%}{%- assign home = "/" -%}{%- endif -%}
 <!DOCTYPE html>
-<html lang="{{ page.lang | default: site.lang | default: 'ko' }}">
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {%- seo -%}
   {%- feed_meta -%}
+  {%- if page.alt_url %}
+  <link rel="alternate" hreflang="{{ page.lang }}" href="{{ page.url | absolute_url }}">
+  <link rel="alternate" hreflang="{% if en %}ko{% else %}en{% endif %}" href="{{ page.alt_url | absolute_url }}">
+  {%- endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&display=swap">
@@ -29,10 +33,6 @@
       <a href="{{ page.alt_url | relative_url }}" {% if en %}lang="ko" hreflang="ko">한국어{% else %}lang="en" hreflang="en">English{% endif %}</a>
       {%- endif %}
     </nav>
-    <button class="theme-toggle" type="button" hidden>
-      <span class="to-pink" title="{% if en %}Pink design{% else %}핑크 디자인{% endif %}"><i class="swatch leopard" aria-hidden="true"></i><b class="label">{% if en %}Pink design{% else %}핑크 디자인{% endif %}</b></span>
-      <span class="to-blue" title="{% if en %}Blue design{% else %}블루 디자인{% endif %}"><i class="swatch" aria-hidden="true"></i><b class="label">{% if en %}Blue design{% else %}블루 디자인{% endif %}</b></span>
-    </button>
   </header>
   <main id="main" class="wrap">
 {{ content }}
@@ -41,6 +41,10 @@
     <div class="wrap">
       <span class="site-name">{{ site.title | escape }}</span>
       <a href="https://github.com/{{ site.github_username }}">GitHub @{{ site.github_username }}</a>
+      <button class="theme-toggle" type="button" hidden>
+        <span class="to-pink" title="{% if en %}Pink design{% else %}핑크 디자인{% endif %}"><i class="swatch leopard" aria-hidden="true"></i><b class="label">{% if en %}Pink design{% else %}핑크 디자인{% endif %}</b></span>
+        <span class="to-blue" title="{% if en %}Blue design{% else %}블루 디자인{% endif %}"><i class="swatch" aria-hidden="true"></i><b class="label">{% if en %}Blue design{% else %}블루 디자인{% endif %}</b></span>
+      </button>
     </div>
   </footer>
   <script>

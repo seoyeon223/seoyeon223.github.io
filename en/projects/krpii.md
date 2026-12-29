@@ -47,7 +47,6 @@ Existing tools fell short in two ways. Even with a Korean model and its Korean r
 
 - **Ideas and review direction**: deciding what to build and which parts to question and check.
 - **Verification**: for each suspected problem, I first wrote a reproduction test to confirm it, then fixed it. I measured detection accuracy with a benchmark.
-- **Learning**: I studied the code by reading through it. The design notes below are what I wrote down in that process.
 
 ## Architecture
 
@@ -274,7 +273,7 @@ For Anthropic, the first version sent only the completed message, and the offici
 
 In addition, in the first version the detection engine panicked on every call, and CI had `continue-on-error: true`, so failing tests showed as passing. The NER Docker image did not start because of a package path problem. CI now starts the image and checks authentication and name detection.
 
-Reproduction, remediation and verification for all 8 are in the [security assessment report]({{ '/en/reports/krpii-security-assessment/' | relative_url }}); issues 1 and 3 are described in detail in [write-up 1]({{ '/en/writeups/krpii-cross-tenant-token-restore/' | relative_url }}) and [write-up 2]({{ '/en/writeups/krpii-tool-result-not-scanned/' | relative_url }}).
+Reproduction, remediation and verification for all 8 are in the [security assessment report]({{ '/en/reports/krpii-security-assessment/' | relative_url }}).
 
 ## Tests
 

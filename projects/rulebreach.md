@@ -3,7 +3,10 @@ layout: page
 title: rulebreach
 permalink: /projects/rulebreach/
 alt_url: /en/projects/rulebreach/
-redirect_from: /projects/ruleproof/
+redirect_from:
+  - /projects/ruleproof/
+  - /writeups/rulebreach-auditing-my-own-projects/
+  - /writeups/ruleproof-auditing-my-own-projects/
 ---
 
 허가받은 서비스 **하나**를 여러 방법으로 공격해 보고, 무엇을 고쳐야 하는지 보고서로 알려 주는 취약점 점검 도구입니다. 웹앱과 API, 그리고 웹앱에 붙은 AI 기능(챗봇, 에이전트)을 점검합니다. 고친 뒤에는 같은 공격을 다시 보내 정말 막혔는지 비교합니다.
@@ -190,7 +193,7 @@ attack:                  # 공격: 같은 쿠폰을 한 번 더 씀
 
 ### 재는 방법
 
-앱마다 알려진 취약점을 **정답으로 먼저 적고** 도구를 돌려 몇 개를 찾는지 셌습니다. 개발하면서 본 앱의 점수는 문제를 보고 공부한 뒤 다시 푼 시험과 같습니다. 그래서 처음 돌린 결과와 고친 뒤의 결과를 나눠 적습니다.
+앱마다 알려진 취약점을 **정답으로 먼저 적고** 도구를 돌려 몇 개를 찾는지 셌습니다. 개발하면서 본 앱의 점수는 처음 보는 앱에서의 성능보다 높게 나옵니다. 그래서 처음 돌린 결과와 고친 뒤의 결과를 나눠 적습니다.
 
 | 앱 | 첫 결과 | 고친 뒤 |
 |---|---|---|
@@ -230,8 +233,6 @@ attack:                  # 공격: 같은 쿠폰을 한 번 더 씀
 |---|---|---|---|---|
 | 처음 찾은 문제 (12월 24일) | 6 | 9 | 5 | 20 |
 | 최신 코드에 남은 문제 (12월 26일) | 1 | 6 | 4 | 11 |
-
-문제마다 코드가 왜 그렇게 되어 있었고 어떻게 고치는지는 [write-up]({{ '/writeups/rulebreach-auditing-my-own-projects/' | relative_url }})에 정리했습니다.
 
 ## 한계
 

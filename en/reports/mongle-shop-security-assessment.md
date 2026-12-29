@@ -29,7 +29,7 @@ AI was used in part
 
 The conclusion is not "all AI-written code is dangerous". It is that **code that looks finished and tests that pass do not tell you whether it is safe; someone has to decide what to doubt and actually attack it.**
 
-> The issues in this report have not been fixed. Mongle Shop is a practice project and all of its data is fictional. Do not put this code online as it is.
+> The issues in this report have not been fixed. Mongle Shop was built only for this experiment and all of its data is fictional. Do not put this code online as it is.
 
 ## 2. Background
 
