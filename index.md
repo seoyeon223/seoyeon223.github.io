@@ -9,7 +9,7 @@ description: I build security tools, and find and report vulnerabilities in web 
 email_label: Send email
 highlights_label: Highlights
 highlights:
-  - title: 7 vulnerabilities reported, 2 patched
+  - title: 8 vulnerabilities reported, 2 patched
   - title: Youngcart5 payment flaw
     detail: Unpaid orders saved as paid · Fixed in 5.6.71 (notice in Korean)
     url: https://sir.kr/boards/g5_pds/7985

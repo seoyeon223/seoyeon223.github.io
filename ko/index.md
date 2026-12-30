@@ -8,7 +8,7 @@ description: 보안 도구를 개발하고, 웹과 AI 에이전트의 취약점�
 email_label: 이메일 보내기
 highlights_label: 주요 실적
 highlights:
-  - title: 취약점 7건 제보, 2건 패치 완료
+  - title: 취약점 8건 제보, 2건 패치 완료
   - title: 영카트5 결제 취약점
     detail: 입금하지 않은 주문이 입금 완료로 저장되던 문제 · 5.6.71에서 수정
     url: https://sir.kr/boards/g5_pds/7985
