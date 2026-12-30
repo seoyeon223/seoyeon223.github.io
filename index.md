@@ -47,13 +47,6 @@ tools:
     try_url: https://seoyeon223.github.io/krpii/
     summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
     tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
-  - name: rulebreach
-    url: /en/projects/rulebreach/
-    try_url: /en/projects/rulebreach/#try-it
-    try_label: Try it
-    repo_url: https://github.com/seoyeon223/rulebreach-public
-    summary: A tool that attacks one authorized service in an isolated copy with 85 kinds of attacks, then reports what to fix and retests the fixes. It is still weak on real apps it has not seen, and I wrote down why.
-    tags: [Experimental, Python, Playwright, Docker, DAST]
   - name: LatticeBench
     url: /en/projects/latticebench/
     summary: Research measuring what the lattice-based hash SWIFFT costs inside a zero-knowledge proof (STARK), compared with Keccak and Poseidon2.

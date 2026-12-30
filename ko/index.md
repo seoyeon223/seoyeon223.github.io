@@ -46,13 +46,6 @@ tools:
     try_url: https://seoyeon223.github.io/krpii/
     summary: 하나의 탐지 엔진, 두 가지 사용법. 한국어 개인정보를 파일에서도, LLM에 보내는 프롬프트에서도 가립니다. 이름·주소 모델이 15.5MB로 작아 브라우저 안에서 돌고, 파일을 어디로도 보내지 않습니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
     tags: [Rust → WASM, 온디바이스 NER, Cloudflare Workers, Prompt Injection, Fuzzing]
-  - name: rulebreach
-    url: /projects/rulebreach/
-    try_url: /projects/rulebreach/#사용해-보기
-    try_label: 사용해 보기
-    repo_url: https://github.com/seoyeon223/rulebreach-public
-    summary: 허가받은 서비스 하나를 격리된 복제본에서 공격 85종으로 점검하고, 고칠 것과 재점검 결과를 보고서로 알려 주는 도구입니다. 처음 보는 실제 앱에서는 아직 약하고, 그 이유도 적었습니다.
-    tags: [시험판, Python, Playwright, Docker, DAST]
   - name: LatticeBench
     url: /projects/latticebench/
     summary: 격자 기반 해시 SWIFFT를 영지식 증명(STARK) 안에서 계산하는 비용을 Keccak, Poseidon2와 비교한 연구입니다.
