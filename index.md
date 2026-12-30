@@ -9,7 +9,10 @@ description: I build security tools, and find and report vulnerabilities in web 
 email_label: Send email
 highlights_label: Highlights
 highlights:
-  - title: 6 vulnerabilities reported, 1 patched
+  - title: 7 vulnerabilities reported, 2 patched
+  - title: Youngcart5 payment flaw
+    detail: Unpaid orders saved as paid · Fixed in 5.6.71 (notice in Korean)
+    url: https://sir.kr/boards/g5_pds/7985
   - title: taOS SSRF
     detail: GHSA-24p3-9rhr-5qmg · CVE requested
     url: https://github.com/jaylfc/taOS/security/advisories/GHSA-24p3-9rhr-5qmg
