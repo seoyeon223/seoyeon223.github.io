@@ -17,7 +17,7 @@ A tool that reads the source code of an AI agent and finds **where a value chose
 **Summary**
 
 - On 11 cases from published CVEs, it found a path from the affected tool to the dangerous function in every one. On the same cases Semgrep found 5, Bandit 2 and CodeQL 0. However, **I improved the tool while looking at these 11 cases**, so this is not a general detection rate.
-- On paths randomly picked from real packages that Map listed with no guard or a weak one, precision was 73%. After I fixed causes of false positives, it was 80% on newly picked paths. An AI judged them by reading the code, and [a correct path is not always a vulnerability](#measuring-precision-on-real-packages).
+- On paths randomly picked from real packages that Map listed with no guard or a weak one, precision was 73%. After I fixed causes of false positives, it was 80% on newly picked paths. But **on MCP servers it had never seen, precision was 30%**, and 44% on another set of servers after I reduced the most common false positives. An AI judged them by reading the code, and [a correct path is not always a vulnerability](#measuring-precision-on-real-packages).
 - Reading code shows **whether** a check exists, but not always whether the check is **good enough**. So a separate step calls the tool and attacks it, and when the attack is stopped, tries to get around the check.
 - Of 442 paths found in 9 real packages, the share whose tool could be loaded rose from 43% to 83%. Of 10 published CVE cases, the number reproduced with a real attack rose from 0 to 5.
 - On published vulnerabilities not used in development, it found 6 of 20 in a first measurement and 9 of 18 in a second. The method, the reasons for the misses, the design and case studies are in the [technical deep dive]({{ '/en/writeups/sinkscope-taint-analysis/' | relative_url }}).
@@ -274,6 +274,7 @@ Measured on December 26, 2026.
 | 11 published CVE cases, Map | Found 11 (10 marked as having no guard, 1 as weak) | Measured after improving the tool on these cases |
 | 3 cases kept aside, Map | Found 3 (all marked as having no guard) | A small sample, for reference only. After all 3 were found, one of them exposed an error in judging guards, which I fixed |
 | 50 paths picked from real packages, Map | 40 correct (80%) | Explained [below](#measuring-precision-on-real-packages) |
+| 96 paths picked from MCP servers it had never seen, Map | 42 correct (44%) | Measured on January 2, 2027. Before I reduced false positives it was 30%, on other servers |
 
 Each example is a pair of vulnerable and fixed code. A warning on the fixed code counts as a false positive.
 
@@ -302,10 +303,25 @@ I fixed causes of the false positives in the first 100, then picked 50 paths tha
 
 - **"Correct" does not mean it is a vulnerability.** That also depends on what the tool is meant to do.
 - **An AI (Claude) did the judging.** It read the code, and a person has not rechecked every path.
-- **Both samples come from the same 9 packages.** Precision may be lower on code the tool has not seen.
+- **Both samples come from the same 9 packages.** On code the tool had not seen it was much lower, as shown below.
 - **The samples are small.** The gap between 73% and 80% is not enough to say the tool improved by that much.
 
 Five of the 9 false positives in the new sample were then removed as well. Those that remain are mostly values returned by an API that are mistaken for tool arguments, and values cleaned by a project's own function that Map does not recognize.
+
+#### 30% on servers it had never seen, 44% after fixes
+
+On January 2, 2027, I measured on servers that played no part in building the tool. I picked 177 npm and PyPI packages at random from the official MCP registry, took at most 2 paths from each server, and had them judged the same way.
+
+| Paths picked | Correct | False positive |
+|---|---|---|
+| Before the fixes, 89 from 177 servers | 27 (30%) | 62 |
+| After the fixes, 96 from 177 other servers | 42 (44%) | 54 |
+
+- **The 73 to 80% from packages I had developed with did not carry over to new code.** On a server the tool has not seen, expect more than half of the warnings to be false.
+- The most common false positives were API calls to a fixed address and safe SQL that passes its values separately. After I fixed both, these two kinds fell from 28 of 89 to 16 of 96.
+- **The gap between 30% and 44% is not certain either.** The 95% confidence intervals, 22 to 41% and 34 to 54%, overlap.
+- It varies a lot by kind. After the fixes, 34 of 51 file paths were correct, but only 2 of 19 HTTP requests and 0 of 5 SQL queries.
+- Intended behavior was not counted separately here, so some of those paths may be among the correct ones.
 
 ### Attacking real packages
 
