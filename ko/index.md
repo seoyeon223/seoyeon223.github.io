@@ -46,6 +46,8 @@ tools:
     try_url: https://seoyeon223.github.io/krpii/
     summary: 하나의 탐지 엔진, 두 가지 사용법. 한국어 개인정보를 파일에서도, LLM에 보내는 프롬프트에서도 가립니다. 이름·주소 모델이 15.5MB로 작아 브라우저 안에서 돌고, 파일을 어디로도 보내지 않습니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
     tags: [Rust → WASM, 온디바이스 NER, Cloudflare Workers, Prompt Injection, Fuzzing]
+research_title: 영지식 증명 연구
+research:
   - name: LatticeBench
     url: /projects/latticebench/
     summary: 격자 기반 해시 SWIFFT를 영지식 증명(STARK) 안에서 계산하는 비용을 Keccak, Poseidon2와 비교한 연구입니다.
