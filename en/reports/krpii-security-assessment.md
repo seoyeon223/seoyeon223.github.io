@@ -139,7 +139,7 @@ Cloudflare handles both Worker memory and the master key and must be trusted.
 |---|---|
 | Target | [KrPII Gateway](https://github.com/seoyeon223/krpii): a proxy in front of LLM APIs that replaces Korean personal data with tokens and restores them in the response ([project page]({{ '/en/projects/krpii/' | relative_url }})) |
 | Version assessed | v0.1.0 (2026-05-24) |
-| Fixes in | v0.2.0 (2026-12-15) and later commits. The built-in model and the file masking web page, added after the review, were not assessed |
+| Fixes in | v0.2.0 (2026-12-15) and later commits. The built-in model, the file masking web page and the self-hosted version (admin service), added after the review, were not assessed in this report. The self-hosted version was [checked separately]({{ '/en/projects/krpii/' | relative_url }}#backend) in January 2027 |
 | Assessment period | December 2026 |
 | Type | Self-assessment of my own project |
 
@@ -521,8 +521,8 @@ Not security vulnerabilities, but found and fixed during the assessment.
 | Sending to the NER server | `balanced` mode sends names, addresses and context to the NER server in Tokyo (the default for new keys, `fast`, does not). On NER failure the default is to block; only keys with `ner_fail_open` may send unmasked ([KRPII-05](#krpii-05)) |
 | Budget | A hard limit, but costs are price-table estimates; calls that bypass the gateway are not limited ([KRPII-07](#krpii-07)) |
 | Trust boundary | Cloudflare handles both Worker memory and the master key and must be trusted. Envelope encryption protects against a KV storage leak |
-| Audit log | No append-only guarantee and no automatic retention policy |
-| Test environment | Tested against mock servers, not live LLM APIs |
+| Audit log | The Cloudflare deployment has no append-only guarantee and no automatic retention policy. In the self-hosted version built later, the service account can only add and read logs, and a separate account deletes those past the retention period |
+| Test environment | The assessment used mock servers, not live LLM APIs. On January 2, 2027 I confirmed masking and restoration in live calls to Gemini and Anthropic; OpenAI is still tested only against a mock server |
 
 ## 9. Looking back: what I noticed during the review {#retrospective}
 

@@ -11,9 +11,11 @@ alt_url: /projects/krpii/
 | Use | What it does | Where the engine runs |
 |---|---|---|
 | **File masking** (web page) | Produces a masked copy of an Excel, CSV or KakaoTalk chat file | Your browser |
-| **LLM gateway** (proxy) | Replaces personal data in prompts with tokens such as `${RRN_001}` and restores it in responses. Existing OpenAI/Anthropic SDKs only need a new `base_url` | Cloudflare Worker |
+| **LLM gateway** (proxy) | Replaces personal data in prompts with tokens such as `${RRN_001}` and restores it in responses. Existing OpenAI/Anthropic SDKs only need a new `base_url` | Your server (Docker) or a Cloudflare Worker |
 
 [Try file masking](https://seoyeon223.github.io/krpii/){: .button} (the page is in Korean)
+
+The gateway can be installed on your own server with Docker Compose. Each team chooses to allow, mask or block each type of personal data, and the logs show who sent a request under which policy without keeping the original text. Its database permissions, failure handling, concurrency and performance are described in [Self-hosted backend](#backend).
 
 > **Accuracy and limits:** on the most neutral test (business documents), KrPII fully masked 84.6% of personal data. It masked every phone number and RRN, but only **50% of addresses and 77% of names**, so check the result yourself before using it. If accuracy is all that matters, ko-pii with the Veil model (97.1%) is the better choice. [Full results table](#results)
 
@@ -24,11 +26,11 @@ alt_url: /projects/krpii/
 - Original review notes: [SECURITY.md](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md) (Korean)
 - Benchmark: [comparison with regex, Presidio and a small LLM]({{ '/en/writeups/krpii-benchmark/' | relative_url }}), [code and results](https://github.com/seoyeon223/krpii/tree/main/benchmark)
 
-| Period | May 2026 – Dec 2026 |
+| Period | May 2026 – Jan 2027 |
 | Type | Personal project, open source (code MIT, built-in model CC BY-SA 4.0) |
 | Use of AI | Used |
-| Stack | Rust (WebAssembly), TypeScript (Hono, Cloudflare Workers · KV · D1, Vite), Python (PyTorch, ONNX, FastAPI) |
-| Testing tools | proptest, cargo-fuzz, fast-check, CodeQL, gitleaks, zizmor, cargo/npm/pip audit |
+| Stack | Rust (WebAssembly), TypeScript (Hono, Node.js, Cloudflare Workers · KV · D1, Vite), Python (FastAPI, psycopg, Alembic, PyTorch, ONNX), PostgreSQL, HTMX, Docker Compose |
+| Testing tools | pytest, Playwright, proptest, cargo-fuzz, fast-check, CodeQL, gitleaks, zizmor, cargo/npm/pip audit |
 
 Contents
 
@@ -41,6 +43,7 @@ Contents
 
 - **People who share Korean spreadsheets or chat logs.** The web page makes a masked copy without uploading the file.
 - **Developers whose app sends Korean text to an LLM.** The gateway masks the prompt and restores the values in the answer.
+- **People who manage LLM use across teams.** Each team has its own policy and keys, and the logs show what happened.
 
 It lowers the risk but does not remove it. It is not a compliance product, and names and addresses in particular need a check by eye.
 
@@ -60,8 +63,9 @@ Existing tools fell short in two ways. Even with a Korean model and its Korean r
 | Component | Language / runtime | Role |
 |---|---|---|
 | `krpii-detect` | Rust → WASM | Stage 1 detector: normalization, regex, checksums, context keywords |
-| `krpii-gateway` | TypeScript (Hono) / Cloudflare Workers | Auth, body scanning, masking, upstream call, restoration, audit log |
-| `krpii-ner-ko` | ONNX (15.5 MB) / Worker and browser | Stage 2: fine-tuned built-in model for names and addresses |
+| `krpii-gateway` | TypeScript (Hono) / Node (Docker) or Cloudflare Workers | Auth, body scanning, policy, masking, upstream call, restoration, audit log |
+| `krpii-admin` | Python (FastAPI), PostgreSQL / Docker | Admin pages and API for the self-hosted version: login, roles, team policies, virtual keys, logs |
+| `krpii-ner-ko` | ONNX (15.5 MB) / gateway and browser | Stage 2: fine-tuned built-in model for names and addresses |
 | `krpii-web` | TypeScript (Vite) / browser | File masking web page, using the gateway's detection code as is |
 | `krpii-ner` | Python (FastAPI + KoELECTRA) / Fly.io Tokyo | Alternative Stage 2: a server that detects names, addresses and organizations |
 | `benchmark` | Python, Node | Synthetic dataset, comparison with ko-pii and Presidio, evasion tests |
@@ -116,30 +120,164 @@ The finished file is opened again and all of its XML is searched for the masked 
 ### Lifecycle of one request
 
 ```
-1. Auth          look up the virtual key (kp_...) in KV → decrypt the real LLM key (envelope encryption)
+1. Auth          look up the virtual key (kp_...) by its SHA-256 hash; the key itself is never stored
 2. Limits        per-key rate limit
 3. Request ID    generated on the server with crypto.randomUUID() (client header is ignored)
-4. Body scan     walk the whole request JSON and collect strings and numbers to check
-5. Detection     Stage 1 (WASM, inside the Worker) → Stage 2 (built-in model or NER server, balanced mode only; 503 if it fails)
-6. Masking       one MaskingSession per request issues tokens
-7. Budget        budgeted keys only: reserve the maximum cost in a Durable Object, 429 if over
-8. Upstream      only the masked body goes to OpenAI / Anthropic
-9. Restore       replace only tokens issued by this session
-10. Audit log    D1 stores PII types and counts only, never the values; settle the budget with the actual cost
+4. Names         the model value and forwarded headers must be well formed and free of personal data, else 400
+5. Body scan     walk the whole request JSON and collect strings and numbers to check
+6. Detection     Stage 1 (WASM) → Stage 2 (built-in model or NER server, balanced mode only; 503 if it fails)
+7. Masking       one MaskingSession per request issues tokens
+8. Policy        403 if any type the team blocks is present; nothing is sent to the LLM
+9. Budget        budgeted keys on Cloudflare only: reserve the maximum cost, 429 if over
+10. Upstream     only the masked body goes to OpenAI / Anthropic / Gemini
+11. Restore      replace only tokens issued by this session
+12. Audit log    PII types and counts only, never the values; settle the budget with the actual cost
 ```
 
 ### Detection modes
 
-| Mode | Behavior | Does text leave the Worker during detection? |
+| Mode | Behavior | Does text leave the gateway during detection? |
 |---|---|---|
 | `fast` | Stage 1 only | No |
 | `balanced` + built-in model | Stage 1 + krpii-ner-ko | No |
 | `balanced` + NER server | Stage 1 + KoELECTRA | Text with Stage 1 numbers blanked out goes to the NER server |
 | `thorough` | Same as `balanced` | Used to be Stage 3 (detection by an external LLM); removed, see below |
 
+## Self-hosted backend {#backend}
+
+At first the gateway ran only on Cloudflare Workers, and keys were issued from the command line. Applying different rules to each team, and seeing who changed what, needs a management service and a database, so I built a version that installs on your own server.
+
+![Self-hosted setup. Requests from an app pass through the gateway, and only the masked body reaches the LLM. The gateway fetches policies from and sends logs to an internal API. Administrators use the admin pages. Only the two services and the purge job connect to PostgreSQL]({{ '/assets/img/krpii-backend-en.svg' | relative_url }})
+
+The gateway that handles requests is separate from the service that manages policies. The gateway has no connection to the database, and the admin service never holds the real LLM keys. The admin pages and the internal API used by the gateway also run as separate processes on separate ports, so someone signed in to the pages cannot call the internal API.
+
+![Team policy page, in Korean. Each type is set to block (차단), mask (마스킹) or allow (허용). A new team blocks resident registration, alien registration and card numbers and masks the rest]({{ '/assets/img/krpii-admin-policy.png' | relative_url }})
+
+### Data model
+
+Nine PostgreSQL tables are managed with Alembic migrations. Where possible, rules live in database constraints, so a mistake in application code cannot leave inconsistent data.
+
+| Rule | How the database enforces it |
+|---|---|
+| Only team managers belong to a team | `CHECK ((role = 'team_manager') = (team_id IS NOT NULL))` |
+| A log entry's team is the team of its key | Composite foreign key on `(virtual_key_id, team_id)` |
+| Raw keys and passwords are never stored by mistake | Values that do not look like a hash (`^[0-9a-f]{64}$`, `$argon2id$`) are rejected |
+| Request logs hold no original personal data | The model name, block reason and per-type counts (JSONB) accept only a fixed format |
+| A misspelled policy is not silently ignored | `CHECK` limits policies to 24 types; a test confirms the list matches the detectors |
+| New teams block high-risk types by default | A trigger adds block policies for resident registration, alien registration and card numbers |
+
+### An audit log the service cannot change
+
+To keep an attacker who takes over the admin pages from erasing their tracks, the service itself has no permission to change logs. There are three database accounts.
+
+| Account | Used by | What it can do to the log tables |
+|---|---|---|
+| `krpii_owner` | Migrations | Everything; never given to a running service |
+| `krpii_app` | Admin pages, internal API | Insert and read only; it cannot set the recorded time |
+| `krpii_retention` | Retention job | Only run the function that deletes expired logs |
+
+- The purge function runs with the owner's rights (`SECURITY DEFINER`) and takes no period as an argument. A `CHECK` keeps the retention setting at 30 days or more, so the app cannot set it to 0 and delete everything. The number of deleted rows is written to the change log.
+- Foreign keys from the log tables do not use `CASCADE`. Cascades run with the table owner's rights, so the app account could otherwise delete logs by deleting a parent row.
+- On startup the service checks whether its own account can modify logs, and refuses to start if it can.
+- Policy changes, key issuing, logins and similar actions share a transaction with their change log entry. If logging fails, the change is rolled back.
+
+![Change log page, in Korean. It shows who changed the resident registration number policy from block to mask, and when]({{ '/assets/img/krpii-admin-changes.png' | relative_url }})
+
+Whoever owns the server can still delete logs as the database superuser. An attacker who takes over the app account can still add fake entries or shorten retention to 30 days. What this design prevents is using that account to edit existing entries or pick ones to delete.
+
+### Getting policies to the gateway
+
+Asking the admin service on every request would add latency, and LLM calls would stop whenever that service did. Instead, the gateway fetches all keys and policies every 10 seconds and keeps them in memory.
+
+- If nothing changed, an `ETag` reduces the exchange to a 304.
+- Keys and policies are read in a single SQL statement. Reading them separately could, for a moment, deliver a new team's key without its block policies.
+- The copy is replaced only if the whole response is valid. Accepting part of it would weaken a team with missing policies to the default, masking.
+- If the connection is lost, the gateway uses the last copy for up to 5 minutes and then blocks every request with 503, so that keys revoked in the meantime do not keep working. The time is measured with a monotonic clock, from when the request was sent rather than when the response arrived.
+
+In CI, with both services actually running, issuing a key, changing a policy and revoking a key each took effect in about 10 seconds.
+
+### Losing no logs and storing each one once
+
+Sending logs straight to the database could lose them in an outage, or store them twice on a retry. So the gateway has an outbox.
+
+1. The log entry is written to disk first. If that fails, the request returns 500; there is no response without a log.
+2. Every second the file is renamed to separate it from new entries, then sent in batches of 500.
+3. The admin service stores each entry once, using a unique constraint on `request_id` and `ON CONFLICT DO NOTHING`.
+4. The file is deleted only after the service confirms it was stored. Without an answer, the same batch is sent again.
+
+Malformed entries are set aside one by one, so a single bad entry does not hold up the rest. The team and LLM provider are looked up from the key rather than taken from the gateway. A test stops the admin service, sends requests, kills the gateway with `SIGKILL`, and confirms that after a restart each entry arrives exactly once.
+
+### Login and permissions
+
+| Task | Administrator | Team manager | Auditor |
+|---|---|---|---|
+| Change policies, issue and revoke keys | All teams | Own team | No |
+| Read request and change logs | All teams | Own team | All teams |
+| Manage teams, users and retention | Yes | No | No |
+
+- A team manager who requests another team gets 404, not 403, so the response does not reveal whether that team exists.
+- Passwords are hashed with Argon2id. Each computation uses 64 MiB, so at most 4 run at once. Unknown accounts are checked against a dummy hash, which makes it hard to tell from response times whether an account exists.
+- Session cookies are `HttpOnly` and `SameSite=Strict`, and the database holds only their hashes. Roles are read again on every request, so a disabled account is rejected from its next request. Changes require a CSRF token.
+- The three roles and a signed-out visitor are tested against each of 56 API and page calls. Adding a route without adding it to that table makes the tests fail.
+
+### Concurrent requests
+
+| Situation | Handling |
+|---|---|
+| Two people change the same policy | 409 if the version differs from the one on screen; nothing is overwritten |
+| Two administrators disable each other at the same time | Active administrator rows are locked in a fixed order with `FOR UPDATE`, so only one succeeds and one administrator always remains |
+| Many password guesses sent at once | Each attempt is recorded and committed before the password is checked. Counting afterwards would let simultaneous guesses all through |
+| Batches of logs arrive together | Key rows are locked in ID order to avoid deadlocks |
+
+Each of the four has a test that sends concurrent requests.
+
+Log pages continue from the last `id` seen instead of using `OFFSET`. I first indexed logs by time, but entries that arrive in one batch share the same timestamp, so time could not define an order. A later migration replaced that index with `(team_id, id DESC)`.
+
+### The same code on Workers and Node
+
+The gateway called KV and D1 directly, so it could not move to another server. I split storage into five interfaces (`KeyStore`, `UpstreamKeys`, `AuditSink`, `BudgetStore`, `RateLimiter`) with separate Cloudflare and Node implementations. Detection, policy, masking and restoration are shared by both.
+
+Moving to Node brought a new problem. Model inference is synchronous work whose CPU time grows with text length, so checking one long text (about 6 seconds for 10,000 characters) stopped every other request. I moved inference to a pool of worker threads. The queue is limited to 100; if it overflows or a thread dies, the request is blocked. A dead thread is restarted only when the next job arrives, so a repeated failure does not cause an endless restart loop.
+
+### Installation and isolation
+
+`./init-secrets.sh && docker compose up -d --wait` starts everything. Each service waits until the database is ready and the migrations have finished.
+
+- Only the gateway and admin pages open ports, bound to `127.0.0.1` by default. The database and internal API sit only on internal networks with no route outside.
+- The containers I built run as a non-root user with a read-only file system and all Linux capabilities dropped. Each receives only the secrets it needs.
+- The gateway image contains the bundle and the model, without `node_modules`.
+- On every run, CI installs the whole stack from scratch and uses a browser to go from login to key revocation. It then recreates the containers and checks that logs are still there and that container output holds no secrets.
+
+### Added latency
+
+This is the time added by going through the gateway, compared with sending the same document straight to a mock LLM. The LLM's own response time is not included.
+
+| Mode | Text length | Concurrent requests | p50 | p95 |
+|---|---|---|---|---|
+| `fast` (rules only) | 61 characters on average | 1 | 0.8 ms | **1.6 ms** |
+| `fast` | 61 on average | 10 | 5.5 ms | 9.8 ms |
+| `fast` | about 1,000 | 1 | 1.0 ms | 2.9 ms |
+| `balanced` (name and address model) | 61 on average | 1 | 35.4 ms | **45.1 ms** |
+| `balanced` | 61 on average | 10 | 102.4 ms | 125.1 ms |
+| `balanced` | about 1,000 | 1 | 618 ms | 667 ms |
+
+Measured on January 2, 2027 on an Apple M1 with the container image used for installation: 1,000 requests per row for the short texts and 50 for the 1,000-character ones. The biggest weakness is that `balanced` slows down as text gets longer.
+
+### Attacking my own installation
+
+I attacked a running installation as three people: a team manager after another team's data, someone with a revoked key or ended session, and an employee with a virtual key. All 44 attempts to reach another team, reuse of revoked keys and expired sessions, SQL injection and XSS were blocked. I did find and fix 3 ways personal data could leak.
+
+| Issue | Effect | Fix |
+|---|---|---|
+| Headers such as `anthropic-beta` were forwarded to the LLM unchecked | A resident registration number in a header got through even when policy blocked it, and the log showed a normal request | Malformed headers or ones with personal data are rejected with 400 and logged as blocked |
+| Request paths were logged as is | Personal data in a mistyped address such as `/v1/800101-1000008` stayed in the logs | Only known paths and IDs are logged; the rest is removed |
+| The 404 response echoed the requested path | If the calling app logs error messages, the data stays there | A fixed message is returned |
+
+A separate test checks that no original text is left behind. It sends 235 requests with 13 types of numbers under allow, mask and block policies and in different parts of the body, then searches every table and service log for the originals. It finds none. These checks were done by the builder; nobody outside has reviewed the system. Full results are in [SECURITY.md, check 9](https://github.com/seoyeon223/krpii/blob/main/SECURITY.md) (Korean).
+
 ## Stage 1: number detection (Rust → WASM)
 
-Numbers with a fixed shape and validation rules are detected with rules. The engine is written in Rust, compiled to WASM and runs in the same process as the gateway Worker, so in `fast` mode no text leaves it. Latency for a 61-character average input was 0.026 ms at p50 and 0.185 ms at p99.
+Numbers with a fixed shape and validation rules are detected with rules. The engine is written in Rust, compiled to WASM and runs in the same process as the gateway, so in `fast` mode no text leaves it. Detection itself, for a 61-character average input, took 0.026 ms at p50 and 0.185 ms at p99.
 
 The pipeline is `normalize → regex candidates → boundary check → validation (checksum, keywords) → overlap resolution`.
 
@@ -201,7 +339,7 @@ At first NER ran only as a separate server, which meant text had to leave for th
 - **Same input as in deployment**: the gateway covers numbers found by Stage 1 with `#` before calling the model. Numbers were covered the same way in 85% of the dialogue and synthetic training sentences.
 - **Context-dependent threshold**: a name is accepted based on the gap between its name score and its "not a name" score. The gap must be at least 0 when a label such as "name:" comes before it or an honorific after it, 1 when it looks like a surname plus two characters, and 2 otherwise. These values were chosen on held-out sentences, not on the test data.
 - **Not checking the same text twice**: chat clients resend the whole conversation every time, so the total amount checked would grow with the square of its length. The gateway keeps results in memory for a while, storing only an HMAC-SHA256 value and positions, never the text. Each virtual key has its own entries; sharing them would let response times reveal whether another user had sent the same text.
-- **Cost**: about 0.85 ms of CPU time per character, or 0.9 seconds per 1,000. The gateway accepts up to 24,000 characters per request and needs a paid Workers plan.
+- **Cost**: about 0.85 ms of CPU time per character, or 0.9 seconds per 1,000. In `balanced` mode the gateway accepts up to 24,000 characters per request, and deploying it to Cloudflare needs a paid Workers plan.
 
 Compared with the previous built-in model (newmean small), name recall on news and review sentences (KLUE) rose from 69.3% to 93.6%, and the share of sentences without names that were wrongly masked fell from 8.8% to 4.3%. The new model was trained on other sentences from the same dataset, so this test favors it. Results on the other tests are in the [results table](#results).
 
@@ -235,7 +373,7 @@ The first version's documentation described a stage that would ask an external L
 - **Session**: one `MaskingSession` per request, shared by the system prompt and all messages. The same (type, value) gets the same token anywhere in the request; different values always get different tokens. Numbering follows body order.
 - **Value propagation**: once a value (6+ characters) is classified as PII, every other occurrence is masked with the same token even if that occurrence does not match the pattern, for example because a digit is attached and the boundary check rejects it. This rule was added to fix leaks found by fuzzing, and exists in both Rust and TypeScript.
 - **Restoration**: one regex pass over the response replaces only tokens issued by this session; unknown tokens are left as they are. Because it is a single pass, token-like text inside a restored value is not replaced again.
-- **Nothing is stored**: the mapping lives only in Worker memory and is never written to KV, D1 or logs. Restoration finishes within the same request, so there is no reason to store it. (The first version did store it, which caused issue 1 below.)
+- **Nothing is stored**: the mapping lives only in gateway memory and is never written to a database or log. Restoration finishes within the same request, so there is no reason to store it. (The first version did store it, which caused issue 1 below.)
 
 ## Scanning the whole request body
 
@@ -247,7 +385,8 @@ In agentic use, more personal data travels in tool results (`tool_result`, datab
 | Other strings (`metadata`, `tools[].description` …) | Stage 1 only (NER on tool descriptions only adds false positives) |
 | Numeric values | Checked as strings; replaced by a token string if masked (`{"card": 4532015112830366}` → `"${CREDIT_CARD_001}"`) |
 | `tool_calls[].function.arguments` (a JSON string) | Parsed, inner values checked with the same rules, then re-serialized |
-| Protocol keys such as `type`, `role`, `id`, `model`, `signature` | Not scanned |
+| `model` | Masking it would break the call, so the request is rejected with 400 if it is not a well-formed model name or contains personal data |
+| Protocol keys such as `type`, `role`, `id`, `signature`; tool names; JSON key names | Not scanned |
 | base64 images, PDFs, audio, `data:` URLs, `thinking` blocks | Cannot be scanned; reported in the `X-KrPII-Unscanned` response header |
 
 On the response side, tokens inside tool-call arguments generated by the LLM are restored too, so that tools such as "send an SMS to this number" receive the real value.
@@ -260,10 +399,11 @@ For Anthropic, the first version sent only the completed message, and the offici
 
 ## Key management and audit log
 
-- Users get a virtual key (`kp_...`) instead of the real LLM key. Key metadata is stored in KV.
-- The real LLM key is stored with envelope encryption: a fresh data key encrypts it with AES-256-GCM, and the data key is encrypted with a master key that exists only as a Workers secret.
-- The audit log (D1) keeps counts and average confidence per PII type, the model, status code and processing data center (`colo`), never the values.
-- Each virtual key has a per-minute rate limit and a daily budget. The budget is held by one Durable Object per key: just before the LLM call, the request's maximum cost (from body size and `max_tokens`) is reserved, and the request is rejected with 429 if that would exceed the limit. After the response, the reservation is settled with the actual token counts. Because the check and the reservation happen in one step, concurrent requests cannot push spend past the limit. Without a price table, a deliberately high price is used so that any error closes the budget early rather than late.
+- Users get a virtual key (`kp_...`) instead of the real LLM key. It is shown once, when issued, and only its SHA-256 hash is stored. Logs use a separate ID (`vk_...`) unrelated to the hash. At first the raw key was used as the KV entry name and written to the audit log, so anyone able to read that storage could have sent requests with it.
+- Virtual keys are random values that, unlike passwords, cannot be guessed, so they need no slow hash or salt.
+- Where the real LLM key lives depends on the deployment. On Cloudflare it is stored with envelope encryption: a fresh data key encrypts it with AES-256-GCM, and the data key is encrypted with a master key that exists only as a Workers secret. The self-hosted version uses a Docker secret file that only the gateway can read. That file is plain text, protected by directory permissions on the server.
+- The audit log keeps values such as counts per PII type, the model, status code and latency, never the original data. Streams that the client drops or the LLM fails midway are logged too.
+- Each virtual key has a per-minute rate limit and, on Cloudflare, a daily budget. The budget is held by one Durable Object per key: just before the LLM call, the request's maximum cost (from body size and `max_tokens`) is reserved, and the request is rejected with 429 if that would exceed the limit. After the response, the reservation is settled with the actual token counts. Because the check and the reservation happen in one step, concurrent requests cannot push spend past the limit. Without a price table, a deliberately high price is used so that any error closes the budget early rather than late.
 
 ## Issues found and fixed
 
@@ -282,16 +422,20 @@ In addition, in the first version the detection engine panicked on every call, a
 
 Reproduction, remediation and verification for all 8 are in the [security assessment report]({{ '/en/reports/krpii-security-assessment/' | relative_url }}).
 
+I found and fixed more after writing the report: storing raw virtual keys, personal data passing through in the `model` value, missed names and addresses containing zero-width characters, and the [3 issues found by attacking the installation](#backend).
+
 ## Tests
 
 | Area | Contents |
 |---|---|
 | Rust | 42 unit tests, 10 property-based tests (proptest), 2 doc tests |
-| Gateway | 110: isolation, tool paths and body traversal, property-based (fast-check), masking, abuse limits/stream/budget, NER failure, built-in model and result reuse, Gemini, key issuing |
+| Gateway | 294: isolation, tool paths and body traversal, property-based (fast-check), masking, team policies, abuse limits/stream/budget, NER failure and thread pool, Node server, Gemini, key issuing |
+| Admin service | 439, on a real PostgreSQL: every combination of role and route, database account permissions, constraints, concurrent requests, logs and retention |
+| Integration | 9, with both services running as real processes: policy updates, outages and forced kills, searching for original text, browser use, attack attempts |
 | Web page | 23, including masking Excel, CSV and text files with the real model |
 | NER server | 16 |
 | Fuzzing | 2 cargo-fuzz targets; after the fixes, 700k–950k executions per target with no findings. Failing inputs are kept as seeds and run first |
-| CI | 14 GitHub Actions checks; cargo/npm/pip audit, CodeQL, gitleaks and zizmor also run weekly |
+| CI | 16 GitHub Actions checks, including a fresh Docker Compose installation; cargo/npm/pip audit, CodeQL, gitleaks and zizmor also run weekly |
 
 Property-based tests check rules such as "masking then restoring returns the original", "masked output never contains an original value" and "detected positions always fall inside the text".
 
@@ -338,7 +482,12 @@ I tested names and addresses separately, and found and fixed a leak where names 
 - It does not handle combinations such as age, gender and district that can identify a person together even though none is personal data alone.
 - Even the built-in model fully masked only 50% of addresses in the neutral business document test, and it sometimes takes foreign place names or brands for personal names. The NER server finds the city and district but leaves the street and unit number. 13-digit barcodes starting with `880` are sometimes detected as RRNs.
 - In `balanced` mode with the NER server, names, addresses and context are sent to the NER server in Tokyo (the default for new keys, `fast`, does not). Keys with `ner_fail_open` set may send names and addresses unmasked when NER fails.
+- The self-hosted version has no daily budget yet. With several gateways, each counts the per-minute limit separately.
+- Policy changes and key revocations usually take effect after 10 seconds. If the admin service is down, the old policy and revoked keys keep working for up to 5 minutes.
+- The admin pages use HTTP and open only on the local machine by default. Using them from another computer needs an HTTPS proxy in front.
+- Personal data in tool call IDs, tool names or JSON key names goes out even under a block policy.
 - Budget costs are price-table estimates, and calls that use the real key directly, bypassing the gateway, are not limited.
 - Text inside images and PDFs is not scanned. The web page also cannot process `.xls`, `.xlsm` or password-protected files.
 - The accuracy of the web page with its table rules included has not been measured yet.
-- I have not been able to measure on real customer documents. The gateway was tested only against mock servers, not live LLM APIs.
+- I have not been able to measure on real customer documents.
+- I confirmed live LLM calls with Gemini (`gemini-3.5-flash-lite`) and Anthropic (`claude-haiku-5-5`): fake personal data was masked on the way out and restored in the answer, with and without streaming. OpenAI has been tested only against a mock server.

@@ -59,9 +59,9 @@ more:
   - name: KrPII
     url: /en/projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
-    summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
+    summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. The gateway installs with Docker, together with a backend (FastAPI, PostgreSQL) that manages team policies and audit logs.
     audience: People who have to share Korean customer data, or send it to an LLM, without the personal details
-    tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
+    tags: [Rust → WASM, On-device NER, FastAPI, PostgreSQL, Docker, Cloudflare Workers, Prompt Injection]
 approach_title: How I work
 approach:
   - title: I take an idea to something people can use

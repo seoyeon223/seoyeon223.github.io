@@ -58,9 +58,9 @@ more:
   - name: KrPII
     url: /projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
-    summary: 하나의 탐지 엔진, 두 가지 사용법. 한국어 개인정보를 파일에서도, LLM에 보내는 프롬프트에서도 가립니다. 이름·주소 모델이 15.5MB로 작아 브라우저 안에서 돌고, 파일을 어디로도 보내지 않습니다. 점검하면서 찾은 문제 8건을 고쳤습니다.
+    summary: 하나의 탐지 엔진, 두 가지 사용법. 한국어 개인정보를 파일에서도, LLM에 보내는 프롬프트에서도 가립니다. 이름·주소 모델이 15.5MB로 작아 브라우저 안에서 돌고, 파일을 어디로도 보내지 않습니다. 게이트웨이는 팀별 정책과 감사 기록을 관리하는 백엔드(FastAPI, PostgreSQL)와 함께 Docker로 설치합니다.
     audience: 고객 정보가 든 한국어 자료를 개인정보 없이 공유하거나 LLM에 보내야 하는 사람
-    tags: [Rust → WASM, 온디바이스 NER, Cloudflare Workers, Prompt Injection, Fuzzing]
+    tags: [Rust → WASM, 온디바이스 NER, FastAPI, PostgreSQL, Docker, Cloudflare Workers, Prompt Injection]
 approach_title: 일하는 방식
 approach:
   - title: 아이디어를 쓸 수 있는 제품까지 만듭니다
