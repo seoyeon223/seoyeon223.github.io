@@ -4,7 +4,7 @@ title: 포트폴리오
 lang: ko
 permalink: /ko/
 alt_url: /
-description: 보안 도구를 개발하고, 웹과 AI 에이전트의 취약점을 찾아 제보합니다.
+description: 돈을 내지 않은 주문이 결제 완료가 되는지 시험하는 falsepaid와 AI 에이전트의 위험한 도구를 찾는 sinkscope를 만들고, 취약점을 찾아 제보합니다.
 email_label: 이메일 보내기
 highlights_label: 주요 실적
 highlights:
@@ -36,14 +36,24 @@ tools:
     url: /projects/falsepaid/
     try_url: https://github.com/seoyeon223/falsepaid
     try_label: GitHub에서 보기
-    summary: 돈을 내지 않은 주문을 앱이 결제 완료로 처리하는지 시험하는 명령줄 도구입니다. Stripe, PayPal, Mollie, 토스페이먼츠를 흉내 내며 로컬에서 띄운 앱의 결제 과정을 공격하고, 어떤 주문이 결제 완료가 됐는지 확인합니다.
-    audience: 결제 기능을 직접 만드는 개발자, 고객사의 결제 기능을 만들어 주는 개발사
+    summary: 아무도 돈을 내지 않은 주문이 결제 완료가 되어도 겉으로는 정상으로 보입니다. falsepaid는 결제사 역할을 대신하며 로컬에서 띄운 앱의 결제 과정을 공격하고, 어떤 주문이 결제 완료가 됐는지 확인합니다.
+    points:
+      - 허술하게 만든 데모 가게에서 취약점 11개를 찾고, 고친 가게에서는 모두 막혔다고 판정합니다. 명령어 한 줄로 둘 다 돌려 볼 수 있습니다
+      - 실제 앱 6개에서 공개된 결제 취약점을 찾습니다. 이 앱들은 개발하면서도 시험에 썼습니다
+      - Stripe, PayPal, Mollie, 토스페이먼츠를 지원합니다
+    audience: 결제 기능을 직접 만드는 개발자, 고객사의 결제 기능을 만들어 주는 개발사, 결제 플러그인을 내는 팀
     tags: [오픈소스, Node.js, 결제, 웹훅, 비즈니스 로직]
   - name: sinkscope
     url: /projects/sinkscope/
-    summary: AI 에이전트 코드에서 모델이 고른 값이 위험한 함수까지 흘러가는 길을 찾고, 무해한 공격을 실제로 넣어 뚫리는지 확인하는 도구입니다. 코드는 비공개입니다.
+    summary: AI 에이전트는 모르는 사람이 쓴 글도 읽고, 그 글에 속아 위험한 도구를 쓸 수 있습니다. sinkscope는 모델이 고른 값이 셸, 파일, 데이터베이스까지 닿는 길을 찾고, 정말 뚫리는지 확인합니다.
+    points:
+      - 찾은 길마다 무해한 공격을 실제로 넣어 보므로 결과에 증거가 남습니다
+      - 개발에 쓰지 않은 공개 취약점으로 쟀을 때 처음에는 20건 중 6건, 두 번째에는 18건 중 9건을 찾았습니다
+      - Python, TypeScript, JavaScript 코드를 읽습니다. 코드는 비공개입니다
     audience: AI 에이전트나 MCP 서버를 내놓기 전에 도구가 안전한지 확인하려는 팀
     tags: [진행 중, Python, Taint Analysis, MCP, Prompt Injection, Docker]
+more_title: 다른 프로젝트
+more:
   - name: KrPII
     url: /projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
@@ -76,6 +86,6 @@ research:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-보안 도구를 아이디어부터 실제로 쓸 수 있는 제품까지 만들고, 웹과 AI 에이전트의 취약점을 찾아 제보합니다.
+보안 도구 두 가지를 만듭니다. **falsepaid**는 돈을 내지 않고 주문을 결제 완료로 만드는 방법을 찾고, **sinkscope**는 AI 에이전트의 도구를 악용하는 방법을 찾습니다. 실제 소프트웨어의 취약점도 찾아 제보합니다.
 
 애플리케이션 보안 · 결제와 비즈니스 로직 취약점 · LLM과 에이전트 보안

@@ -1,6 +1,9 @@
 <article>
   <h3>{{ include.project.name }}</h3>
   <p>{{ include.project.summary }}</p>
+  {%- if include.project.points %}
+  <ul class="points">{% for point in include.project.points %}<li>{{ point | escape }}</li>{% endfor %}</ul>
+  {%- endif %}
   {%- if include.project.audience %}
   <p class="audience"><strong>{{ page.audience_label }}</strong> {{ include.project.audience | escape }}</p>
   {%- endif %}

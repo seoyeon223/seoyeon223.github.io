@@ -39,6 +39,16 @@ layout: default
     {%- endfor %}
     </div>
   </section>
+  {%- if page.more %}
+  <section class="tile tools" id="more">
+    <h2>{{ page.more_title | escape }}</h2>
+    <div class="projects">
+    {%- for item in page.more %}
+    {% include project.html project=item %}
+    {%- endfor %}
+    </div>
+  </section>
+  {%- endif %}
   {%- if page.approach %}
   <section class="tile tools" id="approach">
     <h2>{{ page.approach_title | escape }}</h2>
