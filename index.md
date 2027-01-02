@@ -41,7 +41,8 @@ tools:
     points:
       - Finds 11 flaws in the careless demo shop and none in the fixed one. One command runs both
       - Finds a publicly known payment flaw in each of 6 real apps, which I also used while building it
-      - Works with Stripe, PayPal, Mollie and Toss Payments
+      - Reproduces public flaws in three WooCommerce payment plugins, and reports them as blocked after the fix
+      - Stripe, PayPal, Mollie and Toss Payments are built in. Others can be added in the connection file
     audience: Developers who build their own checkout, agencies that build one for clients, and teams that publish payment plugins
     tags: [Open source, Node.js, Payments, Webhooks, Business Logic]
   - name: sinkscope

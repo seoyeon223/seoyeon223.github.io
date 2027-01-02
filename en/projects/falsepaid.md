@@ -16,11 +16,12 @@ You run your app locally, and falsepaid stands in for Stripe, PayPal, Mollie or 
 | Type | Personal project, open source (MIT) |
 | Use of AI | Built with Claude |
 | Stack | Node.js 20+, no runtime dependencies |
-| Payment providers | Stripe, PayPal, Mollie, Toss Payments |
+| Payment providers | Stripe, PayPal, Mollie, Toss Payments. Others can be described in the connection file |
 
 **Summary**
 
 - I ran it on 6 real apps with a publicly known payment flaw, and it found the flaw in all of them. For the 5 that have a fixed release, it reported the flaw as blocked there.
+- I also [reproduced public flaws in three WooCommerce payment plugins](#three-woocommerce-payment-plugins), Paymob, Conekta and Rede Itaú. falsepaid found each one in the version before the fix and reported it as blocked in the version after.
 - It judges by the state of the order in the app, not by the HTTP response. An app can answer 200 to a forged webhook and then ignore it.
 - It runs only against apps on your own machine or private network. Public addresses are refused.
 
@@ -57,7 +58,7 @@ The output is shortened here. On the careful version, every check is blocked.
 
 - **Developers who build their own checkout.** Run it after changing payment code, or in CI.
 - **Agencies that build stores for clients.** Run it before handing over the store.
-- **Teams that publish payment plugins for online stores.** Run it before each release. It works today with plugins for Stripe, PayPal, Mollie and Toss Payments.
+- **Teams that publish payment plugins for online stores.** Run it before each release. Stripe, PayPal, Mollie and Toss Payments are built in. Any other payment company has to be described in the connection file first, as I did for [three WooCommerce plugins](#three-woocommerce-payment-plugins).
 - **Maintainers of open-source shops, billing panels and plugins.** Many of the flaws it tries were first found in software like this.
 
 If a hosted page such as Shopify's takes your orders and payments from start to finish, you have no payment code of your own for it to test.
@@ -128,6 +129,31 @@ I ran it on releases from before and after a publicly disclosed fix.
 | EverShop, Stripe | 2.4.0, found | No fixed release yet | A negative quantity lowers the total ([CVE-2026-142305](https://www.cve.org/CVERecord?id=CVE-2026-142305)) |
 
 These flaws were already public, and I used them while building the tool. The table shows that it recognizes real flaws, not how many it would find in an unfamiliar app.
+
+## Three WooCommerce payment plugins
+
+Online stores often take payments through a plugin from the payment company. On January 2, 2027 I installed three such plugins in a throwaway shop, each in the last version with a published flaw and the first version without it, and ran the same checks on both.
+
+| Plugin | Before | After | Published flaw |
+|---|---|---|---|
+| Paymob for WooCommerce | 4.1.13, found | 4.1.14, blocked | [CVE-2026-87978](https://www.cve.org/CVERecord?id=CVE-2026-87978) |
+| Conekta Payment Gateway | 6.2.1, found | 6.2.2, blocked | [CVE-2026-16738](https://www.cve.org/CVERecord?id=CVE-2026-16738) |
+| Rede Itaú for WooCommerce | 5.4.6, found | 5.4.7, blocked | [CVE-2026-92430](https://www.cve.org/CVERecord?id=CVE-2026-92430) |
+
+All three trusted something in the payment message that they should have checked.
+
+- **Paymob:** the plugin checked the signature on its webhooks, except on one kind. A message that claimed to be about a subscription needed no signature, so one forged request completed an unpaid order.
+- **Conekta:** the plugin asked Conekta whether the payment was real, but took the shop's order number from the message. Someone could pay for a 5 peso sticker and use that payment for a 990 peso laptop.
+- **Rede Itaú:** the plugin completed the order when a PIX message arrived, without asking Rede whether the money had.
+
+A normal payment completed its order before and after the checks in all six runs, so "blocked" does not just mean that payments were broken. The [repository](https://github.com/seoyeon223/falsepaid/tree/main/examples/plugins) has the full results and a script that repeats them.
+
+**How to read this:**
+
+- Other people found and published these flaws. I knew where they were when I wrote the connection files, so this does not show how often falsepaid finds unknown flaws.
+- The stand-ins for the three companies were written from what the plugins send and read, not from the companies' own test environments.
+- "Blocked" covers only the checks I ran, for one payment method per plugin. It does not mean that the version is safe in general.
+- Paymob, Conekta and Rede have no connection to this project.
 
 ## Limitations
 
