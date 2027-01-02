@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470" viewBox="0 0 800 470" role="img" aria-label="Self-hosted KrPII">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#594c53"/></marker></defs>
+<style>text{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;fill:#161214;text-anchor:middle}.b{font-weight:600;font-size:15px}.s{font-size:13px;fill:#594c53}.l{text-anchor:start}.e{text-anchor:end}</style>
+<rect width="800" height="470" rx="24" fill="#fff3f7"/>
+<text x="28" y="36" class="b l">Self-hosted KrPII</text>
+<rect x="196" y="56" width="408" height="390" rx="18" fill="none" stroke="#f59dbc" stroke-width="1.5" stroke-dasharray="6 5"/><text x="212" y="80" class="s l">docker compose</text>
+<rect x="24" y="106" width="130" height="64" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="89.0" y="132.5" class="b">Your app</text>
+<text x="89.0" y="153.5" class="s">virtual key</text>
+<rect x="646" y="106" width="130" height="64" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="711.0" y="132.5" class="b">LLM</text>
+<text x="711.0" y="153.5" class="s">masked body only</text>
+<rect x="216" y="96" width="368" height="84" rx="14" fill="#ffb9d0" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="400.0" y="122.0" class="b">gateway :8787</text>
+<text x="400.0" y="143.0" class="s">Node, Hono, Rust (WASM)</text>
+<text x="400.0" y="164.0" class="s">detect, policy, mask, restore</text>
+<rect x="216" y="252" width="168" height="72" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="300.0" y="282.5" class="b">admin :8000</text>
+<text x="300.0" y="303.5" class="s">FastAPI, admin pages</text>
+<rect x="416" y="252" width="168" height="72" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="500.0" y="282.5" class="b">internal :8001</text>
+<text x="500.0" y="303.5" class="s">FastAPI, private</text>
+<rect x="24" y="252" width="130" height="72" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="89.0" y="282.5" class="b">Admin</text>
+<text x="89.0" y="303.5" class="s">browser</text>
+<rect x="216" y="366" width="218" height="60" rx="14" fill="#ffe6ee" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="325.0" y="390.5" class="b">PostgreSQL</text>
+<text x="325.0" y="411.5" class="s">policies, key hashes, logs</text>
+<rect x="464" y="366" width="120" height="60" rx="14" fill="#fff" stroke="#f59dbc" stroke-width="1.5"/>
+<text x="524.0" y="390.5" class="b">retention</text>
+<text x="524.0" y="411.5" class="s">purges old logs</text>
+<path d="M154 138L213 138" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M584 138L643 138" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M500 180L500 249" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<text x="488" y="220" class="s e">policies every 10 s, request logs</text>
+<path d="M154 288L213 288" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M300 324L300 363" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M464 396L437 396" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M440 324L400 363" stroke="#594c53" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+</svg>
