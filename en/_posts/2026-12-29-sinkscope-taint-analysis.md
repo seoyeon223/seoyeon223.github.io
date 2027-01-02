@@ -269,9 +269,9 @@ A canary does not prove a vulnerability. Before reporting, I check four things m
 
 ### False positives that remain
 
-When an AI read the code and judged paths picked from real packages, 21 of 100 were false positives. After I fixed the causes, 9 of 50 newly picked ones were. On MCP servers the tool had never seen there were far more: 62 of 89, and 54 of 96 from other servers after more fixes. The limits of the sample and the judging are on the [project page]({{ '/en/projects/sinkscope/' | relative_url }}#measuring-precision-on-real-packages). Code like this still gets a wrong warning.
+When an AI read the code and judged paths picked from real packages, 21 of 100 were false positives. After I fixed the causes, 9 of 50 newly picked ones were. On MCP servers the tool had never seen there were far more: 62 of 89, and 52 of 96 from other servers after more fixes. The limits of the sample and the judging are on the [project page]({{ '/en/projects/sinkscope/' | relative_url }}#measuring-precision-on-real-packages). Code like this still gets a wrong warning.
 
-- An argument that goes in but does not decide the path or the command. It was the most common cause in the last sample, 18 of 54.
+- An argument that goes in but does not decide the path or the command. It was the most common cause in the last sample, 18 of 52.
 - A variable overwritten with a safe value. This is the price of not building a CFG.
 - An argument that only accepts a number, such as `limit: int`, placed in a shell string. The framework checks that it is a number first, so a payload cannot get in.
 
