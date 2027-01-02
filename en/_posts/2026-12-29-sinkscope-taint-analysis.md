@@ -15,6 +15,8 @@ alt_url: /writeups/sinkscope-taint-analysis/
 - **Cases:** in the vulnerable release of `mcp-server-git`, an official MCP reference server, all 15 paths had no guard. In the fixed release, none did. Real attacks worked on 2 paths, only in the vulnerable release.
 - **Limits:** on published vulnerabilities not used in development, it found 6 of 20 in a first measurement and 9 of 18 in a second. The reasons for the misses are [below](#5-how-much-does-it-find-in-code-it-has-not-seen).
 
+I added changed rules and new measurements on January 2, 2027.
+
 The cases use only vulnerabilities that are already public. For issues I reported privately and am waiting on, I name neither the target nor the details. AI was used in development and writing.
 
 Contents
@@ -34,6 +36,10 @@ So the first job is to find the tools, not the sinks. Even among MCP servers the
 | One handler that branches on the name (`match name`) | Each branch becomes a tool, and the keys it reads from `arguments` are its arguments |
 | A tool class (`BaseTool._run` and others) | The parameters of the run method |
 | `registerTool` and `setRequestHandler` in TypeScript | The callback's argument and the names destructured from it |
+| Many tools registered at once, in a loop or a table of functions | Finds the functions in the table and uses their parameters |
+| Handling the JSON-RPC method `tools/call` without an SDK | Finds the branches on the tool name and splits them into tools |
+
+An MCP server on HTTP has one more way in: the **request headers** sent by whoever connects. If the server sends a request to an address taken from a header, that is SSRF even when no model is tricked. So headers are a source too. These paths are listed as `HTTP request` instead of a tool name, to show that the model is not the one choosing the value.
 
 If the tool is not recognized, the result is zero no matter how good the rest is. That is why every result ends with the number of tools recognized. Zero paths does not mean safe.
 
@@ -60,7 +66,9 @@ In real servers the tool function is thin and another file does the work. sinksc
 1. **Origin:** which tool argument each parameter came from. It has to end with "`name` reaches `open`" so that the attack goes into `name`.
 2. **Checks:** which arguments the caller has already checked. In the other direction, when a helper does the checking, the lines after that call count as checked.
 
-It follows calls up to 5 levels deep. When the code does not say which class an object has, it guesses by method name, but only in the first 3 levels and only when few methods share that name. Stacked guesses lead to more paths into unrelated functions.
+It follows calls up to 5 levels deep. Only calls that the code clearly leads to a function running a database query go up to 9. When calls unrelated to queries could also go 9 levels deep, a server that took 44 seconds took more than 150.
+
+When the code does not say which class an object has, it guesses by method name, but only in the first 3 levels and only when few methods share that name. Stacked guesses lead to more paths into unrelated functions.
 
 ### Why no LLM decides the result
 
@@ -138,7 +146,8 @@ No shell is involved, so command injection such as `; rm` does not work. But if 
 I learned more from the other paths than from the two that broke.
 
 - **"Not confirmed" was not a false positive.** All 28 payloads failed on `branch_name` of `git_checkout`. Yet the public advisory lists `git_checkout` under the same vulnerability. My evidence was "a file appears", and it seems none of the payloads could make checkout do that. Deleting failed paths from the list would have thrown away a real problem.
-- **"Guard found" did not mean safe either.** The path check in the fixed release lets everything through when no allowed repository is configured. That is the design: no setting, no limit. Static analysis only sees that a check function is there.
+- **"Guard found" did not mean safe either.** The path check in the fixed release lets everything through when no allowed repository is configured. That is the design: no setting, no limit. In December, static analysis only saw that a check function was there.
+- **It now marks this hole.** On the code of January 2, 2027, 12 of the 14 paths in the fixed release came out as "weak: the check only runs when a setting turns it on". The vulnerable release is unchanged, with no guard on all 15. The 12 are not new vulnerabilities. They tell the reader that there is no limit unless it is configured.
 
 ### Case 2: mcp-git-tools, where the model decided the result
 
@@ -184,6 +193,23 @@ These are the reasons for the 14 misses in the first set.
 
 The biggest weakness was not taint tracking but **recognizing tools**. I have changed the rules since, but a new score on the sets I looked at while fixing them would not measure performance, so I leave it out. The next measurement will use newly published vulnerabilities.
 
+### On a benchmark built by someone else
+
+On January 2, 2027, I also measured on the public benchmark [mcp-vulnbench](https://github.com/Alex-Hofer/mcp-vulnbench), a set of vulnerabilities in MCP servers split into a development part and a test part. These are the scores after each change.
+
+| Change | All 64 | 37 test cases |
+|---|---|---|
+| Start | 34 | 23 |
+| Wider list of dangerous functions | 34 | 23 |
+| Telling apart checks that stop nothing | 40 | 24 |
+| Following HTTP clients from where they are made | 43 | 24 |
+| Following request headers | 45 | 24 |
+| Following queries into database classes | 47 | 24 |
+
+The total rose by 13, but the test part by only 1. Nearly all of the gain is **development cases I fixed the tool on**. Reporting only the total would have made it look like a big improvement.
+
+On the 21 test cases in projects sinkscope had never seen, it found 15, and CodeQL with MCP models found 18. The comparison with other tools is on the [project page]({{ '/en/projects/sinkscope/' | relative_url }}#measured-on-someone-elses-benchmark).
+
 ## 6. How false positives are filtered
 
 Warning whenever a value reaches a sink produces a list nobody can read. Only paths that pass these questions in order move to the top.
@@ -206,6 +232,7 @@ The last row came from real false positives. sinkscope used to warn about argume
 
 - Checking `mode` does not protect `path`. Each argument is looked at separately.
 - A path check **after** the file was read does not count.
+- In TypeScript, a comparison that stops nothing does not count, and the body of a project's own check function such as `validatePath` is read. In Python, some checks are still accepted by name alone.
 - A path check does not protect a shell command, so the check also has to fit the sink kind.
 
 ### Question 3. Does the check hold?
@@ -219,6 +246,7 @@ Holes that keep appearing in published vulnerabilities are marked "weak" and tre
 | A list of forbidden values | Another spelling of the same thing |
 | Blocking internal addresses by host name only | A domain that points to an internal address |
 | Checking the first URL, then following redirects | An outside address that redirects inside |
+| A check skipped when a setting is missing | Target servers where it was never set |
 
 ### Question 4. Is this what the tool is for?
 
@@ -243,6 +271,7 @@ A canary does not prove a vulnerability. Before reporting, I check four things m
 
 When an AI read the code and judged paths picked from real packages, 21 of 100 were false positives. After I fixed the causes, 9 of 50 newly picked ones were. On MCP servers the tool had never seen there were far more: 62 of 89, and 54 of 96 from other servers after more fixes. The limits of the sample and the judging are on the [project page]({{ '/en/projects/sinkscope/' | relative_url }}#measuring-precision-on-real-packages). Code like this still gets a wrong warning.
 
+- An argument that goes in but does not decide the path or the command. It was the most common cause in the last sample, 18 of 54.
 - A variable overwritten with a safe value. This is the price of not building a CFG.
 - An argument that only accepts a number, such as `limit: int`, placed in a shell string. The framework checks that it is a number first, so a payload cannot get in.
 
