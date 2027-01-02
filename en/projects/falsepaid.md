@@ -57,6 +57,7 @@ The output is shortened here. On the careful version, every check is blocked.
 
 - **Developers who build their own checkout.** Run it after changing payment code, or in CI.
 - **Agencies that build stores for clients.** Run it before handing over the store.
+- **Teams that publish payment plugins for online stores.** Run it before each release. It works today with plugins for Stripe, PayPal, Mollie and Toss Payments.
 - **Maintainers of open-source shops, billing panels and plugins.** Many of the flaws it tries were first found in software like this.
 
 If a hosted page such as Shopify's takes your orders and payments from start to finish, you have no payment code of your own for it to test.

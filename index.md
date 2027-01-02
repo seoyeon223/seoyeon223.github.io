@@ -5,7 +5,7 @@ lang: en
 permalink: /
 alt_url: /ko/
 redirect_from: /en/
-description: I build security tools, and find and report vulnerabilities in web apps and AI agents.
+description: "falsepaid tests whether unpaid orders can be marked as paid. sinkscope tests whether AI agent tools can be abused. Security tools and vulnerability research by Seoyeon Park."
 email_label: Send email
 highlights_label: Highlights
 highlights:
@@ -37,14 +37,24 @@ tools:
     url: /en/projects/falsepaid/
     try_url: https://github.com/seoyeon223/falsepaid
     try_label: View on GitHub
-    summary: A command-line tool that tests whether an app can be tricked into marking unpaid orders as paid. It stands in for Stripe, PayPal, Mollie or Toss Payments, attacks the checkout of an app you run locally, and checks which orders ended up paid.
-    audience: Developers who build their own checkout, and agencies that build one for clients
+    summary: An order can be marked as paid when nobody paid, and nothing looks broken. falsepaid stands in for the payment provider, attacks the checkout of an app you run locally, and checks which orders ended up paid.
+    points:
+      - Finds 11 flaws in the careless demo shop and none in the fixed one. One command runs both
+      - Finds a publicly known payment flaw in each of 6 real apps, which I also used while building it
+      - Works with Stripe, PayPal, Mollie and Toss Payments
+    audience: Developers who build their own checkout, agencies that build one for clients, and teams that publish payment plugins
     tags: [Open source, Node.js, Payments, Webhooks, Business Logic]
   - name: sinkscope
     url: /en/projects/sinkscope/
-    summary: A tool that finds where a value chosen by the model reaches a dangerous function in AI agent code, then sends a harmless attack to see whether it really breaks. The code is private.
+    summary: AI agents read text written by strangers, and that text can talk the model into calling a dangerous tool. sinkscope finds where a value chosen by the model reaches a shell, a file or a database, then checks whether it really breaks.
+    points:
+      - Attacks each path for real with harmless payloads, so a finding comes with evidence
+      - On published vulnerabilities not used in development, it found 6 of 20, then 9 of 18 in a second measurement
+      - Reads Python, TypeScript and JavaScript. The code is private
     audience: Teams that ship AI agents or MCP servers and want to check the tools before a release
     tags: [In progress, Python, Taint Analysis, MCP, Prompt Injection, Docker]
+more_title: Also built
+more:
   - name: KrPII
     url: /en/projects/krpii/
     try_url: https://seoyeon223.github.io/krpii/
@@ -77,6 +87,6 @@ research:
     tags: [Rust, Plonky3, STARK, SWIFFT, AVX2]
 ---
 
-I build security tools from idea to working product, and find and report vulnerabilities in web apps and AI agents.
+I build two security tools. **falsepaid** finds ways to get an order marked as paid without paying. **sinkscope** finds ways to turn an AI agent's tools against its owner. I also find and report vulnerabilities in real software.
 
 Application security · Payment and business logic flaws · LLM and agent security
