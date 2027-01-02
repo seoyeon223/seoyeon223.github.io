@@ -30,6 +30,13 @@ Contents
 
 ---
 
+## Who it is for
+
+- **Teams that ship an AI agent or an MCP server.** They can check, before a release, whether text from a stranger could reach a shell, a file or a database through the agent's tools.
+- **Security reviewers.** They get a short list of paths to read, and evidence for the ones that really break.
+
+It does not replace a reviewer. Most leads are not bugs, and [a person makes the decision](#limits-of-the-numbers).
+
 ## Why I built it
 
 In an LLM agent, the model itself picks which tool to call: functions that read files, run commands or query a database. The model also decides the arguments.

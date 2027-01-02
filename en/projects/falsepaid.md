@@ -53,6 +53,14 @@ HOLE     Pay the same number in a weaker currency
 
 The output is shortened here. On the careful version, every check is blocked.
 
+## Who it is for
+
+- **Developers who build their own checkout.** Run it after changing payment code, or in CI.
+- **Agencies that build stores for clients.** Run it before handing over the store.
+- **Maintainers of open-source shops, billing panels and plugins.** Many of the flaws it tries were first found in software like this.
+
+If a hosted page such as Shopify's takes your orders and payments from start to finish, you have no payment code of your own for it to test.
+
 ## Why it exists
 
 Payment flaws rarely look like flaws. The request is valid, the response is a normal 200, and the only thing wrong is that an order nobody paid for is now marked as paid. A scanner that looks for error messages or known patterns has nothing to match.
@@ -64,12 +72,12 @@ Testing by hand is slow too, because every attempt needs a new order, a payment 
 | Area | Attempts |
 |---|---|
 | Webhooks | No signature, a wrong secret, an empty secret, a common default such as `whsec_test` |
-| Payment status | Opening the success URL without paying, reporting success after a declined card, finishing before a bank debit has arrived |
+| Payment status | Opening the success URL without paying or with a made-up payment id, reporting success after a cancelled payment or a declined card, finishing before a bank debit has arrived |
 | Reuse | One payment for two orders: one after the other, in the wrong order, and both at the same moment |
 | Amount and currency | Paying for a cheap order and using it on an expensive one, lowering the amount, paying 99 rupiah instead of 99 dollars |
 | Quantity and products | Negative or fractional quantities, one product's id with another product's price |
 | After payment starts | Adding items to an order that is already being paid |
-| Repeated delivery | Confirming one payment several times to collect credits or days more than once |
+| Repeated delivery | Confirming one payment several times, or sending one webhook several times, to collect credits or days more than once |
 
 Some of these need an extra function in the connection file described below.
 

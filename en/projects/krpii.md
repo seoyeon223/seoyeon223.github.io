@@ -37,6 +37,13 @@ Contents
 
 ---
 
+## Who it is for
+
+- **People who share Korean spreadsheets or chat logs.** The web page makes a masked copy without uploading the file.
+- **Developers whose app sends Korean text to an LLM.** The gateway masks the prompt and restores the values in the answer.
+
+It lowers the risk but does not remove it. It is not a compliance product, and names and addresses in particular need a check by eye.
+
 ## Why I built it
 
 People sometimes paste text containing customer names, resident registration numbers or phone numbers straight into an LLM at work. I wanted to build a tool that masks that data before it is sent.

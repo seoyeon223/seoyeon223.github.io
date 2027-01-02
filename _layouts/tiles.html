@@ -39,6 +39,20 @@ layout: default
     {%- endfor %}
     </div>
   </section>
+  {%- if page.approach %}
+  <section class="tile tools" id="approach">
+    <h2>{{ page.approach_title | escape }}</h2>
+    <div class="projects">
+    {%- for item in page.approach %}
+    <article>
+      <h3>{{ item.title | escape }}</h3>
+      <p>{{ item.text | escape }}</p>
+      <a href="{{ item.url | relative_url }}">{{ item.link | escape }}</a>
+    </article>
+    {%- endfor %}
+    </div>
+  </section>
+  {%- endif %}
   <section class="tile black writeups" id="write-ups">
     <h2>Write-ups</h2>
     <p>{{ page.writeups_intro }}</p>
