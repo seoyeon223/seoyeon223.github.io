@@ -1,0 +1,14 @@
+<article>
+  <h3>{{ include.project.name }}</h3>
+  <p>{{ include.project.summary }}</p>
+  <ul class="tags">{% for tag in include.project.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+  <div class="actions">
+    {%- if include.project.try_url %}
+    <a class="button" href="{{ include.project.try_url }}" aria-label="{{ include.project.name }} {{ include.project.try_label | default: page.try_label }}">{{ include.project.try_label | default: page.try_label }}</a>
+    {%- endif %}
+    {%- if include.project.repo_url %}
+    <a class="button outline" href="{{ include.project.repo_url }}" aria-label="{{ include.project.name }} GitHub">GitHub</a>
+    {%- endif %}
+    <a class="button{% if include.project.try_url %} outline{% endif %}" href="{{ include.project.url | relative_url }}" aria-label="{{ include.project.name }} {{ page.more_label }}">{{ page.more_label }}</a>
+  </div>
+</article>

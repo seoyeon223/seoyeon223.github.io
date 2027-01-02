@@ -35,20 +35,7 @@ layout: default
     <h2>Projects</h2>
     <div class="projects">
     {%- for tool in page.tools %}
-    <article>
-      <h3>{{ tool.name }}</h3>
-      <p>{{ tool.summary }}</p>
-      <ul class="tags">{% for tag in tool.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
-      <div class="actions">
-        {%- if tool.try_url %}
-        <a class="button" href="{{ tool.try_url }}" aria-label="{{ tool.name }} {{ tool.try_label | default: page.try_label }}">{{ tool.try_label | default: page.try_label }}</a>
-        {%- endif %}
-        {%- if tool.repo_url %}
-        <a class="button outline" href="{{ tool.repo_url }}" aria-label="{{ tool.name }} GitHub">GitHub</a>
-        {%- endif %}
-        <a class="button{% if tool.try_url %} outline{% endif %}" href="{{ tool.url | relative_url }}" aria-label="{{ tool.name }} {{ page.more_label }}">{{ page.more_label }}</a>
-      </div>
-    </article>
+    {% include project.html project=tool %}
     {%- endfor %}
     </div>
   </section>
@@ -86,4 +73,14 @@ layout: default
     <p>{{ page.reports_status }}</p>
     {%- endif %}
   </section>
+  {%- if page.research %}
+  <section class="tile tools" id="research">
+    <h2>{{ page.research_title | escape }}</h2>
+    <div class="projects">
+    {%- for item in page.research %}
+    {% include project.html project=item %}
+    {%- endfor %}
+    </div>
+  </section>
+  {%- endif %}
 </div>

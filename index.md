@@ -47,6 +47,8 @@ tools:
     try_url: https://seoyeon223.github.io/krpii/
     summary: One detection engine, two ways to use it. KrPII masks Korean personal data both in files and in prompts sent to an LLM. Its 15.5 MB name and address model is small enough to run inside the browser, so files are never sent anywhere. I fixed 8 issues found while reviewing it.
     tags: [Rust → WASM, On-device NER, Cloudflare Workers, Prompt Injection, Fuzzing]
+research_title: Zero-Knowledge Proof Research
+research:
   - name: LatticeBench
     url: /en/projects/latticebench/
     summary: Research measuring what the lattice-based hash SWIFFT costs inside a zero-knowledge proof (STARK), compared with Keccak and Poseidon2.
